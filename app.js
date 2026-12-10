@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 26; // keep in step with CACHE in sw.js
+const APP_VERSION = 27; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -979,9 +979,11 @@ $('#pickBody').addEventListener('click', (e) => {
 const MEAL_FIELDS = ['name', 'kind', 'cuisine', 'protein', 'ingredients', 'steps', 'time', 'servings', 'url', 'notes', 'image'];
 const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
-function mealRow(m, markMine = false) {
-  const tag = (markMine && !m.starter ? ' <span class="tag">mine</span>' : '')
-    + (m.url ? ' <span class="tag">recipe</span>' : '');
+// Each row carries a cuisine tag for a quick glance, except in lists already
+// grouped by cuisine and for dishes with no particular cuisine.
+function mealRow(m, showCuisine = true) {
+  const c = showCuisine ? cuisineOf(m) : 'general';
+  const tag = c === 'general' ? '' : ` <span class="tag">${esc(CUISINES[c])}</span>`;
   return `<li class="swipe-row" data-id="${esc(m.id)}">
     <button class="swipe-edit" data-edit tabindex="-1" aria-label="Edit ${esc(m.name)}">Edit</button>
     <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
@@ -1021,10 +1023,10 @@ function renderMealList() {
 // The Sides tab list, sorted A–Z, grouped by cuisine or type, or yours first.
 const SIDE_TYPE_HEADS = { starch: 'Starches', veg: 'Veggies', salad: 'Salads', bread: 'Breads' };
 
-function groupedHtml(sides, keyOf, order, headOf, markMine) {
+function groupedHtml(sides, keyOf, order, headOf, showCuisine = true) {
   return order.map((k) => {
     const group = sides.filter((x) => keyOf(x) === k);
-    return group.length ? `<li class="list-head">${headOf(k)}</li>${group.map((x) => mealRow(x, markMine)).join('')}` : '';
+    return group.length ? `<li class="list-head">${headOf(k)}</li>${group.map((x) => mealRow(x, showCuisine)).join('')}` : '';
   }).join('');
 }
 
@@ -1039,15 +1041,15 @@ function renderSideList() {
   let html;
   if (sort === 'mine') {
     html = groupedHtml(shown, (x) => (x.starter ? 'starter' : 'mine'), ['mine', 'starter'],
-      (k) => (k === 'mine' ? 'Your sides' : 'Starter sides'), false);
+      (k) => (k === 'mine' ? 'Your sides' : 'Starter sides'));
   } else if (sort === 'cuisine') {
     html = groupedHtml(shown, cuisineOf, Object.keys(CUISINES),
-      (k) => (k === 'general' ? 'Goes with anything' : CUISINES[k]), true);
+      (k) => (k === 'general' ? 'Goes with anything' : CUISINES[k]), false);
   } else if (sort === 'type') {
     html = groupedHtml(shown, sideTypeOf, Object.keys(SIDE_TYPES),
-      (k) => `${SIDE_TYPES[k].icon} ${SIDE_TYPE_HEADS[k]}`, true);
+      (k) => `${SIDE_TYPES[k].icon} ${SIDE_TYPE_HEADS[k]}`);
   } else {
-    html = shown.map((x) => mealRow(x, true)).join('');
+    html = shown.map((x) => mealRow(x)).join('');
   }
   $('#sideList').innerHTML = html
     || (allSaved.length + allStarters.length ? noMatch(input)
