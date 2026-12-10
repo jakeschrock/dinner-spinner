@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 16; // keep in step with CACHE in sw.js
+const APP_VERSION = 17; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -424,6 +424,7 @@ function showResult(item) {
   const actions = [];
   if (state.wheelMode === 'home') {
     actions.push('<button class="primary" data-res="plan">Plan it for tonight</button>');
+    actions.push('<button data-res="days">📅 Plan for another day</button>');
     actions.push('<button data-res="view">📖 View recipe</button>');
   } else {
     actions.push(`<a class="btn" href="https://maps.apple.com/?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener">📍 Find nearby</a>`);
@@ -431,18 +432,48 @@ function showResult(item) {
   actions.push('<button data-res="again">Spin again</button>');
   actions.push('<button data-res="close">Done</button>');
   $('#resultActions').innerHTML = actions.join('');
+  $('.result-label').textContent = 'Tonight it’s…';
   dlg.dataset.id = item.id;
+  dlg.dataset.item = JSON.stringify(item);
   dlg.showModal();
+}
+
+// Swap the result buttons for a list of the coming days, showing what each already has.
+function showResultDays() {
+  $('.result-label').textContent = 'Plan it for…';
+  $('#resultActions').innerHTML = nextDays(7).map((d, i) => {
+    const k = dayKey(d);
+    const v = state.plan[k];
+    const m = v && v !== '__out' ? mealById(v) : null;
+    const now = v === '__out' ? 'Eating out' : m ? m.name : '';
+    return `<button class="day-choice" data-day="${k}">
+      <span>${dayLabel(d, i)} <small>${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>
+      <small class="day-now">${now ? `Replaces ${esc(now)}` : 'Open'}</small>
+    </button>`;
+  }).join('') + '<button data-res="back">‹ Back</button>';
 }
 
 $('#resultActions').addEventListener('click', (e) => {
   const b = e.target.closest('[data-res]');
-  if (!b) return;
   const dlg = $('#resultDialog');
+  const day = e.target.closest('[data-day]');
+  if (day) {
+    dlg.close();
+    const key = day.dataset.day;
+    setMain(key, dlg.dataset.id);
+    renderWeek();
+    toast(`Added to ${dayTitle(key)}`);
+    openPicker(key, 'sides'); // pick sides to go with it
+    return;
+  }
+  if (!b) return;
+  if (b.dataset.res === 'days') { showResultDays(); return; }
+  if (b.dataset.res === 'back') { showResult(JSON.parse(dlg.dataset.item)); return; }
   dlg.close();
   if (b.dataset.res === 'plan') {
     const key = dayKey(new Date());
     setMain(key, dlg.dataset.id);
+    renderWeek();
     toast('Added to tonight');
     openPicker(key, 'sides'); // pick sides to go with it
   }

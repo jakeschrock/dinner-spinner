@@ -274,6 +274,9 @@ dialog label small { color: var(--muted); font-weight: 400; }
 
 .stack { display: flex; flex-direction: column; gap: 8px; }
 .stack a.btn, .stack button { width: 100%; padding: 12px; }
+.stack .day-choice { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-align: left; }
+.day-choice small { color: var(--muted); font-weight: 400; }
+.day-choice .day-now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 a.btn {
   display: block;
   text-decoration: none;
