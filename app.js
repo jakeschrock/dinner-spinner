@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 4; // keep in step with CACHE in sw.js
+const APP_VERSION = 5; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -58,6 +58,7 @@ function defaults() {
     shopChecked: {},   // { lowercased ingredient: true }
     sound: true,
     wheelMode: 'out',  // 'out' | 'home'
+    findFilters: { diet: '', method: '', time: '' },
   };
 }
 
@@ -726,8 +727,9 @@ $('#mealForm').addEventListener('submit', (e) => {
 });
 
 /* ================= Recipe view ================= */
-function openRecipe(id) {
-  const m = mealById(id);
+// Show a saved meal, or (with preview) a search result that isn't saved yet.
+function openRecipe(id, preview = null) {
+  const m = preview || mealById(id);
   if (!m) return;
   const meta = [m.time && `⏱ ${esc(m.time)}`, m.servings && `🍽 ${esc(m.servings)}`].filter(Boolean).join(' · ');
   const ing = lines(m.ingredients);
@@ -757,7 +759,11 @@ function openRecipe(id) {
     ${steps.length ? `<h4>Steps</h4>${stepsHtml.join('')}` : ''}
     ${m.notes ? `<h4>Notes</h4><p class="recipe-notes">${esc(m.notes)}</p>` : ''}
     ${host ? `<p><a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener">View on ${esc(host)} ↗</a></p>` : ''}`;
-  $('#recipeDialog').dataset.id = id;
+  $('#recipeDialog').dataset.id = id || '';
+  $('#recipeEdit').hidden = !!preview;
+  $('#recipeAdd').hidden = !preview;
+  $('#recipeDone').textContent = preview ? 'Close' : 'Done';
+  $('#recipeDone').classList.toggle('primary', !preview);
   $('#recipeDialog').showModal();
   $('#recipeDialog').scrollTop = 0;
 }
@@ -774,11 +780,247 @@ const RELAY_URL = location.hostname === 'localhost'
   ? 'http://127.0.0.1:8787'
   : 'https://dinner-spinner-relay.dinnerspinner.workers.dev';
 
+/* --- Search favorite recipe sites (through the relay) --- */
+const SEARCH_SITES = [
+  { id: 'nytcooking', name: 'NYT Cooking' },
+  { id: 'smittenkitchen', name: 'Smitten Kitchen' },
+  { id: 'recipetineats', name: 'RecipeTin Eats' },
+  { id: 'bonappetit', name: 'Bon Appétit' },
+  { id: 'kingarthur', name: 'King Arthur' },
+];
+
+// Filters are plain rules: they read each recipe's ingredients, steps and tags.
+const FILTERS = {
+  diet: [
+    { id: 'vegetarian', label: '🌱 Vegetarian' },
+    { id: 'vegan', label: '🥕 Vegan' },
+  ],
+  method: [
+    // query: words added to the site search. re: what the recipe must mention.
+    // inSteps: also look in the steps (only for appliances you can't use by accident).
+    { id: 'slowcooker', label: 'Slow cooker', query: 'slow cooker', re: /slow[- ]?cooker|crock[- ]?pot/i, inSteps: true },
+    { id: 'instantpot', label: 'Instant Pot', query: 'instant pot', re: /instant[- ]?pot|pressure[- ]cook/i, inSteps: true },
+    { id: 'airfryer', label: 'Air fryer', query: 'air fryer', re: /air[- ]?fr(y|ie)/i, inSteps: true },
+    { id: 'sheetpan', label: 'Sheet pan', query: 'sheet pan', re: /sheet[- ]pan|tray ?bake/i },
+    { id: 'onepot', label: 'One pot', query: 'one pot', re: /one[- ](pot|pan|skillet)/i },
+    { id: 'grill', label: 'Grill', query: 'grilled', re: /grill/i },
+  ],
+  time: [
+    { id: '30', label: '≤ 30 min', max: 30 },
+    { id: '60', label: '≤ 1 hour', max: 60 },
+  ],
+};
+const FILTER_GROUPS = [['diet', 'Diet'], ['method', 'Method'], ['time', 'Time']];
+
+const MEAT_RE = /\b(chicken|beef|pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|mortadella|lamb|veal|venison|turkey|duck|goose|rabbit|steaks?|brisket|short ribs?|spare ?ribs?|baby back|meatballs?|ground meat|lard|gelatine?|bone broth|anchov(y|ies)|fish|salmon|tuna|cod|halibut|trout|sardines?|mackerel|tilapia|snapper|haddock|swordfish|mahi|sea bass|branzino|shrimps?|prawns?|crab|lobsters?|scallops?|clams?|mussels?|oysters?|squid|calamari|octopus|caviar|roe|bonito|dashi|worcestershire)\b/i;
+// Meat-free versions of meaty words, removed before checking. A choice such as
+// "vegetable or chicken broth" counts as meat-free, whichever way round it's written.
+const VEG_SWAPS = /\b(vegetarian|vegan|plant[- ]based|meatless|veggie|imitation|vegetable|mushroom|cauliflower|tofu|beyond|impossible)\s+(\w+\s+)?(sausages?|bacon|chicken|burgers?|steaks?|meatballs?|broth|stock|fish sauce|worcestershire)\b|\b(chicken|beef|turkey|fish)\s+(or|and\/or|\/)\s*(vegetable|veggie|mushroom)\s+(broth|stock)\b/gi;
+const ANIMAL_RE = /\b(milk|buttermilk|butter|ghee|cream|cr[eè]me fra[iî]che|sour cream|half-and-half|cheeses?|parmesan|parmigiano|pecorino|mozzarella|burrata|ricotta|feta|cheddar|gruy[eè]re|gouda|brie|halloumi|mascarpone|paneer|queso|cotija|yogh?urt|kefir|eggs?|yolks?|egg whites?|honey|whey|mayonnaise|mayo|aioli)\b/i;
+// Plant-based versions of dairy words, removed before the vegan check.
+const PLANT_OK = /\b(coconut|oat|almond|soy|cashew|rice|plant|non-?dairy|dairy-free|vegan|peanut|nut|seed|sunflower|cocoa|shea|apple)[- ](milk|butter|cream|yogh?urt|cheese|mayo(nnaise)?)\b|cream of tartar|butter (beans?|lettuce)/gi;
+
+function passesDiet(diet, ingredients) {
+  let t = ingredients.toLowerCase().replace(VEG_SWAPS, ' ');
+  if (MEAT_RE.test(t)) return false;
+  if (diet === 'vegan') {
+    t = t.replace(PLANT_OK, ' ');
+    if (ANIMAL_RE.test(t)) return false;
+  }
+  return true;
+}
+
+const STOP_WORDS = new Set(['and', 'with', 'the', 'for', 'recipe', 'recipes', 'easy', 'best', 'dinner', 'quick', 'simple']);
+const queryWords = (q) => q.toLowerCase().split(/[^a-z0-9]+/)
+  .filter((w) => w.length > 2 && !STOP_WORDS.has(w))
+  .map((w) => (w.length > 4 ? w.replace(/(es|s)$/, '') : w));
+
+function recipeMatches(r, words, f) {
+  const facts = r.facts || {};
+  const about = `${r.name}\n${facts.tags || ''}`.toLowerCase();
+  const hay = `${about}\n${r.ingredients}`.toLowerCase();
+  if (!words.every((w) => hay.includes(w))) return false;
+  if (f.diet && !passesDiet(f.diet, r.ingredients)) return false;
+  const method = FILTERS.method.find((m) => m.id === f.method);
+  if (method && !method.re.test(method.inSteps ? `${about}\n${r.steps}` : about)) return false;
+  const time = FILTERS.time.find((t) => t.id === f.time);
+  if (time && !(facts.minutes && facts.minutes <= time.max)) return false;
+  return true;
+}
+
+async function relayJson(params) {
+  const res = await fetch(`${RELAY_URL}/?${new URLSearchParams(params)}`);
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+const recipeCache = new Map(); // url -> Promise<recipe | null>
+function getRecipe(url) {
+  if (!recipeCache.has(url)) {
+    recipeCache.set(url, relayJson({ url }).then(recipeFromPage).catch(() => null));
+  }
+  return recipeCache.get(url);
+}
+
+let searchRun = 0;
+let found = []; // { recipe, site } shown in the results list
+
+function renderFilters() {
+  const f = state.findFilters;
+  $('#findFilters').innerHTML = FILTER_GROUPS.map(([group, title]) => `
+    <div class="filter-row"><span class="filter-title">${title}</span>
+      ${FILTERS[group].map((x) => `<button type="button" class="chip" data-group="${group}" data-id="${x.id}"
+        aria-pressed="${f[group] === x.id}">${esc(x.label)}</button>`).join('')}
+    </div>`).join('');
+}
+
+$('#findFilters').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const f = state.findFilters;
+  f[b.dataset.group] = f[b.dataset.group] === b.dataset.id ? '' : b.dataset.id;
+  save();
+  renderFilters();
+  runSearch(); // rerun with the new filters
+});
+
+const findStatus = (t) => { $('#findStatus').textContent = t; };
+
+const isSaved = (url) => state.meals.some((m) => m.url && m.url === url);
+
+function resultHtml(item, i) {
+  const r = item.recipe;
+  const meta = [item.site.name, r.time && `⏱ ${r.time}`].filter(Boolean).join(' · ');
+  const saved = isSaved(r.url);
+  return `<li data-i="${i}">
+    <button class="result-main" data-preview>
+      ${r.image ? `<img src="${esc(r.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'result-noimg',textContent:'🍽'}))">` : '<span class="result-noimg">🍽</span>'}
+      <span class="result-text"><strong>${esc(r.name)}</strong><small>${esc(meta)}</small></span>
+    </button>
+    <button class="result-add${saved ? ' added' : ''}" data-add ${saved ? 'disabled' : ''} aria-label="Add ${esc(r.name)} to My Meals">${saved ? '✓' : '+'}</button>
+  </li>`;
+}
+
+async function runSearch() {
+  const run = ++searchRun;
+  const q = $('#findInput2').value.trim();
+  const f = state.findFilters;
+  const method = FILTERS.method.find((m) => m.id === f.method);
+  let query = [q, method && method.query].filter(Boolean).join(' ');
+  if (!query && f.diet) query = f.diet;
+
+  found = [];
+  $('#findResults').innerHTML = '';
+  const mq = encodeURIComponent(q || query);
+  $('#findMilk').href = `https://www.177milkstreet.com/search?q=${mq}`;
+  $('#findSerious').href = `https://www.seriouseats.com/search?q=${mq}`;
+  if (!query) { findStatus('Type what you’re in the mood for, like “chicken thighs” or “soup”.'); return; }
+  if (!navigator.onLine) { findStatus('You’re offline. Try again when you have a connection.'); return; }
+
+  findStatus('Searching your recipe sites…');
+  const words = queryWords(q);
+  const per = f.diet || f.method || f.time ? 15 : 8;
+  let failed = 0;
+  const lists = await Promise.all(SEARCH_SITES.map((site) =>
+    relayJson({ search: query, site: site.id, n: per })
+      .then((d) => d.results.map((r) => ({ ...r, site })))
+      .catch(() => { failed++; return []; })));
+  if (run !== searchRun) return;
+
+  // Take one from each site in turn so no single site crowds the list.
+  const queue = [];
+  const seen = new Set();
+  for (let i = 0; i < per; i++) {
+    for (const list of lists) {
+      const c = list[i];
+      if (!c || seen.has(c.url)) continue;
+      seen.add(c.url);
+      if (f.diet && MEAT_RE.test(c.title)) continue; // skip obvious misses without fetching
+      queue.push(c);
+    }
+  }
+  if (failed === SEARCH_SITES.length) { findStatus('Couldn’t reach the recipe service. Check your connection and try again.'); return; }
+  if (!queue.length) { findStatus('No recipes found. Try different words or fewer filters.'); return; }
+
+  const MAX_SHOWN = 30;
+  let checked = 0;
+  const total = queue.length;
+  const progress = () => findStatus(`Checking recipes… ${checked} of ${total}` + (found.length ? ` · ${found.length} found` : ''));
+  progress();
+  async function worker() {
+    while (queue.length && found.length < MAX_SHOWN) {
+      const c = queue.shift();
+      const recipe = await getRecipe(c.url);
+      if (run !== searchRun) return;
+      checked++;
+      if (recipe && recipeMatches(recipe, words, f)) {
+        found.push({ recipe, site: c.site });
+        $('#findResults').insertAdjacentHTML('beforeend', resultHtml(found[found.length - 1], found.length - 1));
+      }
+      progress();
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker));
+  if (run !== searchRun) return;
+  findStatus(found.length
+    ? `${found.length} recipe${found.length === 1 ? '' : 's'}. Tap one to read it, or + to add it.`
+    : 'No matches. Try different words or fewer filters.');
+}
+
+function addFoundRecipe(i) {
+  const item = found[i];
+  if (!item || isSaved(item.recipe.url)) return;
+  const meal = { id: uid() };
+  for (const k of MEAL_FIELDS) meal[k] = item.recipe[k] || '';
+  state.meals.push(meal);
+  save();
+  renderMeals();
+  drawWheel();
+  const li = $(`#findResults li[data-i="${i}"]`);
+  if (li) li.outerHTML = resultHtml(item, i);
+  toast(`Added ${meal.name}`);
+}
+
+function openFind(q) {
+  $('#findInput2').value = q;
+  renderFilters();
+  $('#findDialog').showModal();
+  $('#findDialog').scrollTop = 0;
+  runSearch();
+  if (!q) $('#findInput2').focus();
+}
+
 $('#findForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const q = $('#findInput').value.trim();
-  if (!q) { $('#findInput').focus(); return; }
-  window.open(`https://www.google.com/search?q=${encodeURIComponent(q + ' recipe')}`, '_blank', 'noopener');
+  $('#findInput').blur();
+  openFind($('#findInput').value.trim());
+});
+
+$('#findForm2').addEventListener('submit', (e) => {
+  e.preventDefault();
+  $('#findInput2').blur();
+  $('#findInput').value = $('#findInput2').value.trim();
+  runSearch();
+});
+
+$('#findDialog').addEventListener('close', () => { searchRun++; });
+
+$('#findResults').addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-i]');
+  if (!li) return;
+  const i = Number(li.dataset.i);
+  if (e.target.closest('[data-add]')) addFoundRecipe(i);
+  else if (e.target.closest('[data-preview]') && found[i]) {
+    $('#recipeDialog').dataset.found = i;
+    openRecipe(null, found[i].recipe);
+    $('#recipeAdd').hidden = isSaved(found[i].recipe.url);
+  }
+});
+
+$('#recipeAdd').addEventListener('click', () => {
+  addFoundRecipe(Number($('#recipeDialog').dataset.found));
+  $('#recipeDialog').close();
 });
 
 // "https://site.com/recipe/123/worlds-best-lasagna/" -> "Worlds Best Lasagna"
@@ -890,10 +1132,14 @@ function flattenSteps(x) {
   return [];
 }
 
-function readDuration(iso) {
+function isoMinutes(iso) {
   const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/i.exec(String(iso || '').trim());
-  if (!m) return '';
-  const total = ((Number(m[1]) || 0) * 24 + (Number(m[2]) || 0)) * 60 + (Number(m[3]) || 0);
+  if (!m) return 0;
+  return ((Number(m[1]) || 0) * 24 + (Number(m[2]) || 0)) * 60 + (Number(m[3]) || 0);
+}
+
+function readDuration(iso) {
+  const total = isoMinutes(iso);
   if (!total) return '';
   const h = Math.floor(total / 60);
   const min = total % 60;
@@ -931,6 +1177,12 @@ function recipeFromPage(data) {
     url: data.url,
     image: readImage(r.image) || data.image || '',
     notes: '',
+    // Used by search filters only; not saved with the meal.
+    facts: {
+      minutes: isoMinutes(r.totalTime) || (isoMinutes(r.prepTime) + isoMinutes(r.cookTime)),
+      tags: [].concat(r.keywords || [], r.recipeCategory || [], r.recipeCuisine || [])
+        .map(cleanText).join(', '),
+    },
   };
 }
 

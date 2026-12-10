@@ -10,7 +10,12 @@ Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved 
   - *This Week*: tap a day to pick a meal, roll a random one, or mark "Eating out".
   - *My Meals*: your meal library with ingredients (one per line) and notes.
   - *Shopping list*: combines the ingredients for the next 7 days, with check-offs and a Share button.
-  - *Find a recipe / Import from link*: paste a recipe link and the app pulls in the name, ingredients,
+  - *Find a recipe*: searches Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur
+    Baking inside the app. Filters (remembered between searches): Vegetarian / Vegan, Slow cooker /
+    Instant Pot / Air fryer / Sheet pan / One pot / Grill, and ≤ 30 min / ≤ 1 hour. Filters are plain
+    rules that read each recipe's ingredients, steps and tags (no AI). Tap a result to preview it, + to add it.
+    Milk Street and Serious Eats can't be searched (see below), so the sheet links to their own search.
+  - *Import from link*: paste a recipe link and the app pulls in the name, ingredients,
     steps, time, servings and photo. Tap any meal to open a cooking view.
 
 ## Recipe relay (`relay/`)
@@ -18,6 +23,11 @@ Browsers won't let the app read other sites directly, so imports go through a ti
 on the free plan: https://dinner-spinner-relay.dinnerspinner.workers.dev
 It only returns a page's schema.org recipe data (the standard format recipe sites publish; no AI), and
 only answers requests from the app's own address (`ALLOWED_ORIGINS` in `relay/worker.js`).
+
+It also searches the favorite sites (`SITES` in `relay/worker.js`): WordPress blogs through their
+built-in search feed, Bon Appétit and NYT through their search pages, King Arthur through its sitemap.
+Not searchable: Milk Street (results load by JavaScript, no sitemap) and Serious Eats (blocks
+Cloudflare). If a site redesigns and its results stop showing, its entry in `SITES` needs updating.
 
     cd relay && npm install     # first time only
     npx wrangler dev            # run locally on :8787 (the app uses it when opened on localhost)
