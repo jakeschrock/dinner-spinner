@@ -87,7 +87,15 @@ export default {
     } catch {
       return json({ error: 'Couldn’t reach that site.' }, 502, origin);
     }
-    if (!res.ok) return json({ error: `The site refused the request (error ${res.status}).` }, 502, origin);
+    if (!res.ok) {
+      const blocked = [401, 402, 403, 429].includes(res.status);
+      return json({
+        error: blocked
+          ? 'That site blocks recipe importing.'
+          : `The site returned an error (${res.status}).`,
+        blocked,
+      }, 502, origin);
+    }
 
     const type = res.headers.get('Content-Type') || '';
     if (!type.includes('html')) return json({ error: 'That link isn’t a web page.' }, 400, origin);

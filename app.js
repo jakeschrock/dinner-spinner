@@ -678,6 +678,15 @@ $('#findForm').addEventListener('submit', (e) => {
   window.open(`https://www.google.com/search?q=${encodeURIComponent(q + ' recipe')}`, '_blank', 'noopener');
 });
 
+// "https://site.com/recipe/123/worlds-best-lasagna/" -> "Worlds Best Lasagna"
+function nameFromUrl(url) {
+  try {
+    const parts = new URL(url).pathname.split('/').filter((p) => p && !/^\d+$/.test(p));
+    const slug = (parts.pop() || '').replace(/\.[a-z]+$/i, '').replace(/[-_]+/g, ' ').replace(/\b(recipe)\b/gi, '').trim();
+    return slug.replace(/\b\w/g, (c) => c.toUpperCase());
+  } catch (e) { return ''; }
+}
+
 const firstUrl = (text) => ((text || '').match(/https?:\/\/[^\s"'<>]+/i) || [])[0] || '';
 
 $('#importBtn').addEventListener('click', () => {
@@ -715,6 +724,13 @@ $('#importForm').addEventListener('submit', async (e) => {
   try {
     const res = await fetch(`${RELAY_URL}/?url=${encodeURIComponent(url)}`);
     const data = await res.json();
+    if (data.blocked) {
+      // Some sites refuse automated requests. Start the meal with what we know.
+      $('#importDialog').close();
+      openMealEditor(null, { name: nameFromUrl(url), url });
+      toast('That site blocks importing. Add the ingredients by hand.');
+      return;
+    }
     if (!res.ok || data.error) throw new Error(data.error || 'Import failed.');
     const recipe = recipeFromPage(data);
     $('#importDialog').close();
