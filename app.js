@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 12; // keep in step with CACHE in sw.js
+const APP_VERSION = 14; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -61,6 +61,8 @@ function defaults() {
     shopChecked: {},   // { lowercased ingredient: true }
     sound: true,
     wheelMode: 'out',  // 'out' | 'home'
+    mealSort: 'az',    // My Meals order: 'az' | 'cuisine' | 'new'
+    sideSort: 'az',    // Sides tab order: 'az' | 'cuisine' | 'type' | 'mine'
     findFilters: { site: '', diet: '', method: '', time: '' },
   };
 }
@@ -714,8 +716,9 @@ $('#pickBody').addEventListener('click', (e) => {
 const MEAL_FIELDS = ['name', 'kind', 'cuisine', 'ingredients', 'steps', 'time', 'servings', 'url', 'notes', 'image'];
 const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
-function mealRow(m) {
-  const tag = m.url ? ' <span class="tag">recipe</span>' : '';
+function mealRow(m, markMine = false) {
+  const tag = (markMine && !m.starter ? ' <span class="tag">mine</span>' : '')
+    + (m.url ? ' <span class="tag">recipe</span>' : '');
   return `<li class="swipe-row" data-id="${esc(m.id)}">
     <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
     <button class="meal-btn" data-id="${esc(m.id)}">
@@ -733,32 +736,73 @@ function nameFilter(input) {
 }
 const noMatch = (input) => `<li class="empty">Nothing matches “${esc(input.value.trim())}”.</li>`;
 
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+
+// My Meals list: A–Z, grouped by cuisine, or newest first (meals are added to the end).
 function renderMealList() {
   const input = $('#mealFilter');
   const all = mains();
-  const shown = all.filter(nameFilter(input));
-  $('#mealList').innerHTML = shown.map(mealRow).join('')
+  const sort = state.mealSort || 'az';
+  $$('#mealSort button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sort === sort));
+  const match = nameFilter(input);
+  const shown = sort === 'new' ? all.filter(match).reverse() : all.filter(match).sort(byName);
+  const html = sort === 'cuisine'
+    ? groupedHtml(shown, cuisineOf, Object.keys(CUISINES), (k) => (k === 'general' ? 'Other' : CUISINES[k]), false)
+    : shown.map((m) => mealRow(m)).join('');
+  $('#mealList').innerHTML = html
     || (all.length ? noMatch(input) : '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>');
   openRow = null;
 }
 
-// Your sides first, then the built-in starter sides.
+// The Sides tab list, sorted A–Z, grouped by cuisine or type, or yours first.
+const SIDE_TYPE_HEADS = { starch: 'Starches', veg: 'Veggies', salad: 'Salads', bread: 'Breads' };
+
+function groupedHtml(sides, keyOf, order, headOf, markMine) {
+  return order.map((k) => {
+    const group = sides.filter((x) => keyOf(x) === k);
+    return group.length ? `<li class="list-head">${headOf(k)}</li>${group.map((x) => mealRow(x, markMine)).join('')}` : '';
+  }).join('');
+}
+
 function renderSideList() {
   const input = $('#sideFilter');
   const match = nameFilter(input);
   const allSaved = state.meals.filter(isSide);
   const allStarters = starterSides();
-  const saved = allSaved.filter(match);
-  const starters = allStarters.filter(match);
-  $('#sideList').innerHTML = (saved.length
-    ? `<li class="list-head">Your sides</li>${saved.map(mealRow).join('')}` : '')
-    + (starters.length ? `<li class="list-head">Starter sides</li>${starters.map(mealRow).join('')}` : '')
+  const sort = state.sideSort || 'az';
+  $$('#sideSort button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sort === sort));
+  const shown = allSaved.concat(allStarters).filter(match).sort(byName);
+  let html;
+  if (sort === 'mine') {
+    html = groupedHtml(shown, (x) => (x.starter ? 'starter' : 'mine'), ['mine', 'starter'],
+      (k) => (k === 'mine' ? 'Your sides' : 'Starter sides'), false);
+  } else if (sort === 'cuisine') {
+    html = groupedHtml(shown, cuisineOf, Object.keys(CUISINES),
+      (k) => (k === 'general' ? 'Goes with anything' : CUISINES[k]), true);
+  } else if (sort === 'type') {
+    html = groupedHtml(shown, sideTypeOf, Object.keys(SIDE_TYPES),
+      (k) => `${SIDE_TYPES[k].icon} ${SIDE_TYPE_HEADS[k]}`, true);
+  } else {
+    html = shown.map((x) => mealRow(x, true)).join('');
+  }
+  $('#sideList').innerHTML = html
     || (allSaved.length + allStarters.length ? noMatch(input)
       : '<li class="empty">No sides yet. Import a recipe or add one yourself.</li>');
   const n = state.hiddenSides.length;
   $('#sidesHidden').innerHTML = n
     ? `<button id="restoreSides" class="link-btn">Bring back ${n} deleted starter side${n === 1 ? '' : 's'}</button>` : '';
   openRow = null;
+}
+
+// Sort switches above the meal and side lists.
+for (const [id, key, render] of [['#mealSort', 'mealSort', renderMealList], ['#sideSort', 'sideSort', renderSideList]]) {
+  $(id).addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sort]');
+    if (!b) return;
+    state[key] = b.dataset.sort;
+    save();
+    render();
+  });
 }
 
 $('#newMealBtn').addEventListener('click', () => openMealEditor(null));

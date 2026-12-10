@@ -70,6 +70,11 @@
         <button id="importBtn" class="secondary">🔗 Import from link</button>
       </div>
       <input id="mealFilter" class="list-filter" type="search" placeholder="🔍 Search my meals" autocomplete="off" aria-label="Search my meals">
+      <div class="segmented sort-switch" id="mealSort" role="group" aria-label="Sort meals">
+        <button data-sort="az">A–Z</button>
+        <button data-sort="cuisine">Cuisine</button>
+        <button data-sort="new">Newest</button>
+      </div>
       <ul id="mealList" class="list meals"></ul>
     </section>
 
@@ -87,6 +92,12 @@
         <button id="importSideBtn" class="secondary">🔗 Import from link</button>
       </div>
       <input id="sideFilter" class="list-filter" type="search" placeholder="🔍 Search my sides" autocomplete="off" aria-label="Search my sides">
+      <div class="segmented sort-switch" id="sideSort" role="group" aria-label="Sort sides">
+        <button data-sort="az">A–Z</button>
+        <button data-sort="cuisine">Cuisine</button>
+        <button data-sort="type">Type</button>
+        <button data-sort="mine">Mine first</button>
+      </div>
       <ul id="sideList" class="list meals"></ul>
       <p id="sidesHidden" class="footnote center"></p>
     </section>
