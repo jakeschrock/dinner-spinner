@@ -1,0 +1,693 @@
+'use strict';
+
+/* ================= Helpers ================= */
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const TAU = Math.PI * 2;
+
+const dayKey = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function nextDays(n = 7) {
+  const out = [];
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  for (let i = 0; i < n; i++) {
+    out.push(new Date(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2000);
+}
+
+/* ================= State ================= */
+const STORE_KEY = 'dinnerSpinner.v1';
+
+function defaults() {
+  return {
+    restaurants: ['Pizza', 'Tacos', 'Sushi', 'Burgers', 'Thai', 'Chinese', 'BBQ', 'Italian']
+      .map((name) => ({ id: uid(), name, on: true })),
+    meals: [
+      { id: uid(), name: 'Spaghetti & Meatballs', ingredients: 'Spaghetti\nGround beef\nMarinara sauce\nParmesan', notes: '' },
+      { id: uid(), name: 'Chicken Stir Fry', ingredients: 'Chicken breast\nBroccoli\nBell pepper\nSoy sauce\nRice', notes: '' },
+      { id: uid(), name: 'Taco Night', ingredients: 'Ground beef\nTortillas\nShredded cheese\nLettuce\nSalsa', notes: '' },
+    ],
+    plan: {},          // { 'YYYY-MM-DD': mealId | '__out' }
+    shopChecked: {},   // { lowercased ingredient: true }
+    sound: true,
+    wheelMode: 'out',  // 'out' | 'home'
+  };
+}
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && typeof s === 'object') return Object.assign(defaults(), s);
+  } catch (e) { /* fall through */ }
+  return defaults();
+}
+
+const state = load();
+const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+const mealById = (id) => state.meals.find((m) => m.id === id);
+
+// Drop plan entries for days that have passed.
+(function prunePlan() {
+  const today = dayKey(new Date());
+  for (const k of Object.keys(state.plan)) if (k < today) delete state.plan[k];
+  save();
+})();
+
+/* ================= Tabs ================= */
+function showTab(tab) {
+  $$('.view').forEach((v) => { v.hidden = v.id !== `view-${tab}`; });
+  $$('.tabbar button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  if (tab === 'spin') resizeWheel();
+  if (tab === 'meals') renderMeals();
+  window.scrollTo(0, 0);
+}
+$$('.tabbar button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ================= Sound ================= */
+let audioCtx = null;
+function unlockAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tickSound() {
+  if (!state.sound || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'triangle';
+  o.frequency.value = 1400;
+  g.gain.setValueAtTime(0.08, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(t);
+  o.stop(t + 0.04);
+}
+function dingSound() {
+  if (!state.sound || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  [880, 1320].forEach((f, i) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.15, t + i * 0.09 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.5);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t + i * 0.09);
+    o.stop(t + i * 0.09 + 0.55);
+  });
+}
+function renderSoundBtn() { $('#soundBtn').textContent = state.sound ? '🔊' : '🔇'; }
+$('#soundBtn').addEventListener('click', () => {
+  state.sound = !state.sound;
+  save();
+  renderSoundBtn();
+  unlockAudio();
+});
+
+/* ================= Wheel ================= */
+const COLORS = [
+  { bg: '#E4572E', fg: '#FFFFFF' },
+  { bg: '#F3A712', fg: '#2B2118' },
+  { bg: '#29335C', fg: '#FFFFFF' },
+  { bg: '#A8C686', fg: '#2B2118' },
+  { bg: '#DB3A34', fg: '#FFFFFF' },
+  { bg: '#669BBC', fg: '#FFFFFF' },
+  { bg: '#7B4B94', fg: '#FFFFFF' },
+  { bg: '#2A9D8F', fg: '#FFFFFF' },
+];
+
+const canvas = $('#wheel');
+const ctx = canvas.getContext('2d');
+let rotation = 0;     // radians
+let velocity = 0;     // radians per ms
+let spinning = false;
+let dragging = false;
+let rafId = 0;
+let lastAngle = 0;
+let samples = [];
+let dragTravel = 0;
+let lastIndex = -1;
+
+const FRICTION = 0.9984;     // velocity multiplier per ms
+const STOP_SPEED = 0.00012;  // rad/ms
+const MIN_FLICK = 0.003;     // below this a release doesn't spin
+
+function wheelItems() {
+  if (state.wheelMode === 'home') return state.meals.map((m) => ({ id: m.id, name: m.name }));
+  return state.restaurants.filter((r) => r.on).map((r) => ({ id: r.id, name: r.name }));
+}
+
+function resizeWheel() {
+  const size = canvas.clientWidth;
+  if (!size) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(size * dpr);
+  canvas.height = Math.round(size * dpr);
+  drawWheel();
+}
+
+function colorFor(i, n) {
+  // Avoid the last slice matching the first one's color.
+  let c = i % COLORS.length;
+  if (n > 1 && i === n - 1 && c === 0) c = 1;
+  return COLORS[c];
+}
+
+function fitText(text, maxWidth) {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(t + '…').width > maxWidth) t = t.slice(0, -1);
+  return t + '…';
+}
+
+function drawWheel() {
+  const items = wheelItems();
+  const n = items.length;
+  const w = canvas.width;
+  const r = w / 2;
+  const dpr = window.devicePixelRatio || 1;
+  ctx.clearRect(0, 0, w, w);
+
+  if (n === 0) {
+    ctx.fillStyle = '#D8CCBF';
+    ctx.beginPath();
+    ctx.arc(r, r, r, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#5B4D41';
+    ctx.font = `600 ${16 * dpr}px -apple-system, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.wheelMode === 'home' ? 'Add meals first' : 'Add some restaurants', r, r);
+    return;
+  }
+
+  const arc = TAU / n;
+  const fontPx = Math.max(11, Math.min(20, 220 / n + 6)) * dpr;
+
+  ctx.save();
+  ctx.translate(r, r);
+  ctx.rotate(rotation);
+  for (let i = 0; i < n; i++) {
+    const { bg, fg } = colorFor(i, n);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, r, i * arc, (i + 1) * arc);
+    ctx.closePath();
+    ctx.fillStyle = bg;
+    ctx.fill();
+    if (n > 1) {
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 2 * dpr;
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.rotate(i * arc + arc / 2);
+    ctx.fillStyle = fg;
+    ctx.font = `700 ${fontPx}px -apple-system, "SF Pro Rounded", sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fitText(items[i].name, r * 0.66), r - 14 * dpr, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Rim
+  ctx.beginPath();
+  ctx.arc(r, r, r - 3 * dpr, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,255,255,.9)';
+  ctx.lineWidth = 6 * dpr;
+  ctx.stroke();
+
+  // Hub
+  ctx.beginPath();
+  ctx.arc(r, r, r * 0.13, 0, TAU);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.shadowColor = 'rgba(0,0,0,.25)';
+  ctx.shadowBlur = 8 * dpr;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.arc(r, r, r * 0.06, 0, TAU);
+  ctx.fillStyle = '#E4572E';
+  ctx.fill();
+}
+
+// Which slice is under the pointer (top of the wheel)?
+function indexUnderPointer(n) {
+  const arc = TAU / n;
+  const a = (((-Math.PI / 2 - rotation) % TAU) + TAU) % TAU;
+  return Math.min(n - 1, Math.floor(a / arc));
+}
+
+function checkTick() {
+  const n = wheelItems().length;
+  if (!n) return;
+  const idx = indexUnderPointer(n);
+  if (idx !== lastIndex) {
+    if (lastIndex !== -1) {
+      tickSound();
+      const p = $('#pointer');
+      p.classList.remove('flick');
+      void p.offsetWidth; // restart animation
+      p.classList.add('flick');
+    }
+    lastIndex = idx;
+  }
+}
+
+function angleAt(e) {
+  const rect = canvas.getBoundingClientRect();
+  return Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
+}
+
+function startSpin(v) {
+  velocity = v;
+  spinning = true;
+  $('#wheelHint').textContent = 'Spinning…';
+  let last = performance.now();
+  cancelAnimationFrame(rafId);
+  const step = (now) => {
+    const dt = Math.min(now - last, 50);
+    last = now;
+    rotation += velocity * dt;
+    // A bit more drag at low speed for a natural settle.
+    const f = Math.abs(velocity) < 0.004 ? FRICTION - 0.0006 : FRICTION;
+    velocity *= Math.pow(f, dt);
+    drawWheel();
+    checkTick();
+    if (Math.abs(velocity) < STOP_SPEED) {
+      spinning = false;
+      finishSpin();
+      return;
+    }
+    rafId = requestAnimationFrame(step);
+  };
+  rafId = requestAnimationFrame(step);
+}
+
+function finishSpin() {
+  rotation %= TAU;
+  const items = wheelItems();
+  if (!items.length) return;
+  const winner = items[indexUnderPointer(items.length)];
+  $('#wheelHint').textContent = 'Swipe the wheel to spin it';
+  dingSound();
+  if (navigator.vibrate) navigator.vibrate(40);
+  showResult(winner);
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (!wheelItems().length) return;
+  unlockAudio();
+  cancelAnimationFrame(rafId);
+  spinning = false;
+  dragging = true;
+  canvas.setPointerCapture(e.pointerId);
+  lastAngle = angleAt(e);
+  dragTravel = 0;
+  samples = [{ t: performance.now(), rot: rotation }];
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const a = angleAt(e);
+  let d = a - lastAngle;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  rotation += d;
+  dragTravel += Math.abs(d);
+  lastAngle = a;
+  const now = performance.now();
+  samples.push({ t: now, rot: rotation });
+  while (samples.length > 2 && now - samples[0].t > 100) samples.shift();
+  drawWheel();
+  checkTick();
+});
+
+function endDrag() {
+  if (!dragging) return;
+  dragging = false;
+  const now = performance.now();
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  const dt = Math.max(last.t - first.t, 1);
+  let v = (last.rot - first.rot) / dt;
+  // If the finger paused before lifting, there's no flick.
+  if (now - last.t > 80) v = 0;
+
+  if (Math.abs(v) < MIN_FLICK) {
+    $('#wheelHint').textContent = dragTravel < 0.05 ? 'Swipe the wheel to spin it' : 'Give it a harder flick!';
+    return;
+  }
+  // Keep every spin lively but not endless, with a little randomness.
+  const speed = Math.min(Math.max(Math.abs(v), 0.018), 0.06) * (0.9 + Math.random() * 0.2);
+  startSpin(Math.sign(v) * speed);
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+$('#spinBtn').addEventListener('click', () => {
+  if (!wheelItems().length) {
+    toast(state.wheelMode === 'home' ? 'Add some meals first' : 'Add some restaurants first');
+    return;
+  }
+  if (spinning) return;
+  unlockAudio();
+  startSpin(0.035 + Math.random() * 0.02);
+});
+
+if ('ResizeObserver' in window) new ResizeObserver(resizeWheel).observe(canvas);
+window.addEventListener('resize', resizeWheel);
+
+/* ================= Result ================= */
+function showResult(item) {
+  const dlg = $('#resultDialog');
+  $('#resultName').textContent = item.name;
+  const actions = [];
+  if (state.wheelMode === 'home') {
+    actions.push('<button class="primary" data-res="plan">Plan it for tonight</button>');
+  } else {
+    actions.push(`<a class="btn" href="https://maps.apple.com/?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener">📍 Find nearby</a>`);
+  }
+  actions.push('<button data-res="again">Spin again</button>');
+  actions.push('<button data-res="close">Done</button>');
+  $('#resultActions').innerHTML = actions.join('');
+  dlg.dataset.id = item.id;
+  dlg.showModal();
+}
+
+$('#resultActions').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-res]');
+  if (!b) return;
+  const dlg = $('#resultDialog');
+  if (b.dataset.res === 'plan') {
+    state.plan[dayKey(new Date())] = dlg.dataset.id;
+    save();
+    toast('Added to tonight');
+  }
+  dlg.close();
+  if (b.dataset.res === 'again') $('#spinBtn').click();
+});
+
+/* ================= Mode switch & restaurants ================= */
+function renderMode() {
+  $$('#modeSwitch button').forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === state.wheelMode));
+  $('#restPanel').hidden = state.wheelMode !== 'out';
+  $('#homePanel').hidden = state.wheelMode !== 'home';
+  lastIndex = -1;
+  drawWheel();
+}
+$('#modeSwitch').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-mode]');
+  if (!b || spinning) return;
+  state.wheelMode = b.dataset.mode;
+  save();
+  renderMode();
+});
+
+function renderRestaurants() {
+  $('#restList').innerHTML = state.restaurants.map((r) => `
+    <li data-id="${r.id}">
+      <label class="check">
+        <input type="checkbox" ${r.on ? 'checked' : ''}>
+        <span>${esc(r.name)}</span>
+      </label>
+      <button class="icon-btn" data-del aria-label="Remove ${esc(r.name)}">✕</button>
+    </li>`).join('') || '<li class="empty">No restaurants yet. Add one above.</li>';
+}
+
+$('#restForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = $('#restInput');
+  const name = input.value.trim();
+  if (!name) return;
+  if (state.restaurants.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
+    toast('Already on the list');
+    return;
+  }
+  state.restaurants.push({ id: uid(), name, on: true });
+  input.value = '';
+  save();
+  renderRestaurants();
+  drawWheel();
+});
+
+$('#restList').addEventListener('change', (e) => {
+  const li = e.target.closest('li[data-id]');
+  const r = li && state.restaurants.find((x) => x.id === li.dataset.id);
+  if (!r) return;
+  r.on = e.target.checked;
+  save();
+  drawWheel();
+});
+
+$('#restList').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-del]')) return;
+  const li = e.target.closest('li[data-id]');
+  state.restaurants = state.restaurants.filter((x) => x.id !== li.dataset.id);
+  save();
+  renderRestaurants();
+  drawWheel();
+});
+
+/* ================= Meals: week plan ================= */
+let mealsSub = 'week';
+
+function renderMeals() {
+  $$('#mealsSwitch button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sub === mealsSub));
+  $('#sub-week').hidden = mealsSub !== 'week';
+  $('#sub-library').hidden = mealsSub !== 'library';
+  renderWeek();
+  renderMealList();
+}
+$('#mealsSwitch').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-sub]');
+  if (!b) return;
+  mealsSub = b.dataset.sub;
+  renderMeals();
+});
+
+function dayLabel(d, i) {
+  if (i === 0) return 'Today';
+  if (i === 1) return 'Tomorrow';
+  return d.toLocaleDateString(undefined, { weekday: 'long' });
+}
+
+function renderWeek() {
+  $('#weekList').innerHTML = nextDays(7).map((d, i) => {
+    const k = dayKey(d);
+    const v = state.plan[k];
+    let label = 'Tap to plan';
+    let cls = 'muted';
+    if (v === '__out') { label = 'Eating out 🍽️'; cls = 'out'; }
+    else if (v) {
+      const m = mealById(v);
+      label = m ? esc(m.name) : 'Tap to plan';
+      cls = m ? '' : 'muted';
+    }
+    return `<li><button class="day ${i === 0 ? 'today' : ''}" data-key="${k}" data-i="${i}">
+      <span class="day-name">${dayLabel(d, i)}<small>${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>
+      <span class="day-meal ${cls}">${label}</span>
+    </button></li>`;
+  }).join('');
+}
+
+$('#weekList').addEventListener('click', (e) => {
+  const b = e.target.closest('button.day');
+  if (b) openPicker(b.dataset.key, Number(b.dataset.i));
+});
+
+function openPicker(key, i) {
+  const d = nextDays(7)[i];
+  const current = state.plan[key];
+  $('#pickTitle').textContent = `${dayLabel(d, i)}, ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  const mealsHtml = state.meals.length
+    ? state.meals.map((m) => `<button data-pick="${m.id}" class="${current === m.id ? 'current' : ''}">${esc(m.name)}</button>`).join('')
+    : '<p class="footnote">No saved meals yet. Add some in “My Meals”.</p>';
+  $('#pickBody').innerHTML = `
+    <div class="pick-list">${mealsHtml}</div>
+    <div class="pick-actions">
+      <button data-pick="__random" class="secondary">🎲 Surprise me</button>
+      <button data-pick="__out" class="${current === '__out' ? 'current' : ''}">🍽️ Eating out</button>
+      <button data-pick="__clear">Clear</button>
+      <button data-pick="__cancel">Cancel</button>
+    </div>`;
+  const dlg = $('#pickDialog');
+  dlg.dataset.key = key;
+  dlg.showModal();
+}
+
+$('#pickBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pick]');
+  if (!b) return;
+  const dlg = $('#pickDialog');
+  const key = dlg.dataset.key;
+  const v = b.dataset.pick;
+  if (v === '__cancel') { dlg.close(); return; }
+  if (v === '__clear') delete state.plan[key];
+  else if (v === '__random') {
+    if (!state.meals.length) { toast('Add some meals first'); return; }
+    // Prefer meals not already planned this week.
+    const planned = new Set(Object.values(state.plan));
+    const fresh = state.meals.filter((m) => !planned.has(m.id));
+    const pool = fresh.length ? fresh : state.meals;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    state.plan[key] = pick.id;
+    toast(`🎲 ${pick.name}`);
+  } else state.plan[key] = v;
+  save();
+  renderWeek();
+  dlg.close();
+});
+
+/* ================= Meals: library ================= */
+function renderMealList() {
+  $('#mealList').innerHTML = state.meals.map((m) => {
+    const ing = (m.ingredients || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    return `<li><button class="meal-btn" data-id="${m.id}">
+      <strong>${esc(m.name)}</strong>
+      <small>${ing.length ? esc(ing.join(', ')) : 'No ingredients listed'}</small>
+    </button></li>`;
+  }).join('') || '<li class="empty">No meals yet. Tap “New meal” to add one.</li>';
+}
+
+$('#newMealBtn').addEventListener('click', () => openMealEditor(null));
+$('#mealList').addEventListener('click', (e) => {
+  const b = e.target.closest('.meal-btn');
+  if (b) openMealEditor(b.dataset.id);
+});
+
+function openMealEditor(id) {
+  const m = id ? mealById(id) : null;
+  const form = $('#mealForm');
+  form.reset();
+  form.dataset.id = id || '';
+  $('#mealTitle').textContent = m ? 'Edit meal' : 'New meal';
+  form.elements.name.value = m ? m.name : '';
+  form.elements.ingredients.value = m ? m.ingredients || '' : '';
+  form.elements.notes.value = m ? m.notes || '' : '';
+  $('#mealDelete').hidden = !m;
+  $('#mealDialog').showModal();
+}
+
+$('#mealForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const name = form.elements.name.value.trim();
+  if (!name) return;
+  const data = {
+    name,
+    ingredients: form.elements.ingredients.value.trim(),
+    notes: form.elements.notes.value.trim(),
+  };
+  const id = form.dataset.id;
+  if (id) Object.assign(mealById(id), data);
+  else state.meals.push({ id: uid(), ...data });
+  save();
+  $('#mealDialog').close();
+  renderMeals();
+  drawWheel();
+});
+
+$('#mealDelete').addEventListener('click', () => {
+  const id = $('#mealForm').dataset.id;
+  const m = mealById(id);
+  if (!m || !confirm(`Delete “${m.name}”?`)) return;
+  state.meals = state.meals.filter((x) => x.id !== id);
+  for (const k of Object.keys(state.plan)) if (state.plan[k] === id) delete state.plan[k];
+  save();
+  $('#mealDialog').close();
+  renderMeals();
+  drawWheel();
+});
+
+/* ================= Shopping list ================= */
+function shoppingItems() {
+  const map = new Map();
+  for (const d of nextDays(7)) {
+    const m = mealById(state.plan[dayKey(d)]);
+    if (!m) continue;
+    for (let line of (m.ingredients || '').split('\n')) {
+      line = line.replace(/^[-•*\s]+/, '').trim();
+      if (!line) continue;
+      const key = line.toLowerCase();
+      const entry = map.get(key);
+      if (entry) entry.count++;
+      else map.set(key, { key, name: line, count: 1 });
+    }
+  }
+  return [...map.values()];
+}
+
+function renderShop() {
+  const items = shoppingItems();
+  $('#shopList').innerHTML = items.map((it) => `
+    <li>
+      <label class="check">
+        <input type="checkbox" data-key="${esc(it.key)}" ${state.shopChecked[it.key] ? 'checked' : ''}>
+        <span class="strike">${esc(it.name)}${it.count > 1 ? ` ×${it.count}` : ''}</span>
+      </label>
+    </li>`).join('') || '<li class="empty">Plan some meals to build a list.</li>';
+}
+
+$('#shopBtn').addEventListener('click', () => { renderShop(); $('#shopDialog').showModal(); });
+$('#shopList').addEventListener('change', (e) => {
+  const k = e.target.dataset.key;
+  if (!k) return;
+  if (e.target.checked) state.shopChecked[k] = true;
+  else delete state.shopChecked[k];
+  save();
+});
+$('#shopReset').addEventListener('click', () => { state.shopChecked = {}; save(); renderShop(); });
+$('#shopShare').addEventListener('click', async () => {
+  const items = shoppingItems().filter((it) => !state.shopChecked[it.key]);
+  if (!items.length) { toast('Nothing left to buy'); return; }
+  const text = items.map((it) => `• ${it.name}${it.count > 1 ? ` ×${it.count}` : ''}`).join('\n');
+  try {
+    if (navigator.share) await navigator.share({ title: 'Shopping list', text });
+    else { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); }
+  } catch (err) { /* user cancelled share */ }
+});
+
+/* ================= Dialog niceties ================= */
+$$('dialog').forEach((dlg) => {
+  // Tap the dimmed backdrop to close.
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+});
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-close]');
+  if (c) c.closest('dialog').close();
+});
+
+/* ================= Boot ================= */
+renderSoundBtn();
+renderRestaurants();
+renderMode();
+showTab('spin');
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
