@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 24; // keep in step with CACHE in sw.js
+const APP_VERSION = 25; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -598,9 +598,17 @@ function renderRestaurants() {
         <input type="checkbox" ${r.on ? 'checked' : ''}>
         <span>${esc(r.name)}</span>
       </label>
-      <button class="icon-btn" data-del aria-label="Remove ${esc(r.name)}">✕</button>
+      <button class="icon-btn rest-edit-only" data-del aria-label="Remove ${esc(r.name)}">✕</button>
     </li>`).join('') || '<li class="empty">No restaurants yet. Add one above.</li>';
 }
+
+// Adding and removing cuisines stays tucked away behind Edit, so a stray tap can't delete one.
+$('#restEditBtn').addEventListener('click', () => {
+  const on = $('#restPanel').classList.toggle('editing');
+  const btn = $('#restEditBtn');
+  btn.textContent = on ? 'Done' : 'Edit';
+  btn.setAttribute('aria-pressed', on);
+});
 
 $('#restForm').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -631,11 +639,20 @@ $('#restList').addEventListener('click', (e) => {
   if (!e.target.closest('[data-del]')) return;
   const li = e.target.closest('li[data-id]');
   const id = li.dataset.id;
-  state.restaurants = state.restaurants.filter((x) => x.id !== id);
-  for (const p of state.places) p.cats = p.cats.filter((c) => c !== id);
+  const i = state.restaurants.findIndex((x) => x.id === id);
+  const [gone] = state.restaurants.splice(i, 1);
+  const tagged = state.places.filter((p) => p.cats.includes(id));
+  for (const p of tagged) p.cats = p.cats.filter((c) => c !== id);
   save();
   renderRestaurants();
   drawWheel();
+  toast(`Removed ${gone.name}`, 'Undo', () => {
+    state.restaurants.splice(i, 0, gone);
+    for (const p of tagged) if (!p.cats.includes(id)) p.cats.push(id);
+    save();
+    renderRestaurants();
+    drawWheel();
+  });
 });
 
 /* --- My restaurants: real places, each tagged with the wheel slices it fits --- */

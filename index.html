@@ -41,8 +41,11 @@
       </div>
 
       <div id="restPanel" class="panel">
-        <h2>On the wheel</h2>
-        <form id="restForm" class="add-row">
+        <div class="panel-head">
+          <h2>On the wheel</h2>
+          <button type="button" id="restEditBtn" class="link-btn" aria-pressed="false">Edit</button>
+        </div>
+        <form id="restForm" class="add-row rest-edit-only">
           <input id="restInput" placeholder="Add a cuisine, e.g. Pizza" maxlength="40" autocomplete="off" enterkeyhint="done">
           <button class="primary" type="submit">Add</button>
         </form>
