@@ -6,6 +6,9 @@ Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved 
 ## Features
 - **Spin tab**: flick the wheel with your finger (or tap Spin). "Eat Out" spins your restaurants;
   uncheck one to skip it for now. "Cook at Home" spins your saved meals and can plan the winner for tonight.
+  Filter chips above the wheel narrow it to one protein (Beef, Chicken, Pork, Turkey, Lamb, Seafood, Vegetarian)
+  and/or one cuisine. The protein is guessed from the meal's name, then its ingredients (broth and stock don't count),
+  or set in Edit → Main protein. Filters reset each time the app opens.
 - **Meals tab**:
   - *This Week*: tap a day to pick a meal, roll a random one, or mark "Eating out".
   - *Sides*: after you pick a main, the app suggests sides that go with it (`sides.js`, plain rules, no AI).

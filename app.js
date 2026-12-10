@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 17; // keep in step with CACHE in sw.js
+const APP_VERSION = 18; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -109,7 +109,7 @@ const daySides = (key) => (state.sides[key] || []).map(sideByRef).filter(Boolean
 function showTab(tab) {
   $$('.view').forEach((v) => { v.hidden = v.id !== `view-${tab}`; });
   $$('.tabbar button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  if (tab === 'spin') resizeWheel();
+  if (tab === 'spin') { renderSpinFilters(); resizeWheel(); }
   if (tab === 'week' || tab === 'library' || tab === 'sides') renderMeals();
   window.scrollTo(0, 0);
 }
@@ -189,8 +189,83 @@ const FRICTION = 0.9984;     // velocity multiplier per ms
 const STOP_SPEED = 0.00012;  // rad/ms
 const MIN_FLICK = 0.003;     // below this a release doesn't spin
 
+/* --- Wheel filters (Cook at Home): main protein and cuisine. Plain rules, no AI. --- */
+const PROTEINS = {
+  beef: { label: '🐄 Beef', re: /\b(beef|steaks?|brisket|short ribs?|sirloin|rib[- ]?eye|flank|chuck|ground round|veal|burgers?|cheeseburgers?|meatloaf|bulgogi|barbacoa|birria|pot roast|carne asada|cheesesteak|bolognese|sloppy joes?)\b/i },
+  chicken: { label: '🐔 Chicken', re: /\b(chicken|hens?|poultry)\b/i },
+  pork: { label: '🐖 Pork', re: /\b(pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|carnitas|al pastor|spare ?ribs?|baby back)\b/i },
+  turkey: { label: '🦃 Turkey', re: /\bturkey\b/i },
+  lamb: { label: '🐑 Lamb', re: /\b(lamb|mutton|goat)\b/i },
+  seafood: { label: '🐟 Seafood', re: /\b(fish|salmon|tuna|cod|halibut|trout|sardines?|mackerel|tilapia|snapper|haddock|swordfish|mahi|sea bass|branzino|anchov(y|ies)|shrimps?|prawns?|crab|lobsters?|scallops?|clams?|mussels?|oysters?|squid|calamari|octopus|seafood)\b/i },
+  veg: { label: '🌱 Vegetarian' },
+};
+// Broth, stock and the like flavor a dish but aren't its protein ("beef stew" with chicken stock).
+const NOT_PROTEIN = /\b(chicken|beef|pork|turkey|fish|vegetable|veggie)\s+(broth|stock|bouillon|base|fat|drippings)\b|\b(fish|oyster)\s+sauce\b|\bbacon fat\b/gi;
+
+function guessProteins(meal) {
+  const clean = (s) => (s || '').replace(VEG_SWAPS, ' ').replace(NOT_PROTEIN, ' ');
+  const name = clean(meal.name);
+  const ing = clean(meal.ingredients);
+  if (passesDiet('vegetarian', `${name}\n${ing}`)) return ['veg'];
+  const keys = Object.keys(PROTEINS).filter((k) => k !== 'veg');
+  // The name says what the dish is about; the ingredients only count if it doesn't.
+  const inName = keys.filter((k) => PROTEINS[k].re.test(name));
+  if (inName.length) return inName;
+  return keys.filter((k) => PROTEINS[k].re.test(ing));
+}
+// A protein set in Edit wins over the guess.
+const proteinsOf = (meal) => (meal.protein && PROTEINS[meal.protein] ? [meal.protein] : guessProteins(meal));
+
+const spinFilter = { protein: '', cuisine: '' }; // not saved: each visit starts with every meal
+
+function filteredMains() {
+  return mains().filter((m) => (!spinFilter.protein || proteinsOf(m).includes(spinFilter.protein))
+    && (!spinFilter.cuisine || cuisineOf(m) === spinFilter.cuisine));
+}
+
+// Chips only for proteins and cuisines you actually have, so none of them leads to an empty wheel.
+function renderSpinFilters() {
+  const all = mains();
+  const have = { protein: new Set(all.flatMap(proteinsOf)), cuisine: new Set(all.map(cuisineOf)) };
+  const groups = [
+    ['protein', 'Protein', Object.keys(PROTEINS).map((k) => [k, PROTEINS[k].label])],
+    ['cuisine', 'Cuisine', Object.keys(CUISINES).filter((k) => k !== 'general').map((k) => [k, CUISINES[k]])],
+  ];
+  $('#spinFilters').innerHTML = groups.map(([group, title, opts]) => {
+    const shown = opts.filter(([id]) => have[group].has(id) || spinFilter[group] === id);
+    if (!shown.length) return '';
+    return `<div class="filter-row"><span class="filter-title">${title}</span>
+      ${shown.map(([id, label]) => `<button type="button" class="chip" data-group="${group}" data-id="${id}"
+        aria-pressed="${spinFilter[group] === id}">${esc(label)}</button>`).join('')}
+    </div>`;
+  }).join('');
+  const n = filteredMains().length;
+  const on = spinFilter.protein || spinFilter.cuisine;
+  $('#spinCount').innerHTML = !all.length ? ''
+    : on ? `${n} of ${all.length} meals on the wheel · <button type="button" class="link-btn" id="spinClear">Show all</button>`
+      : `All ${all.length} meals on the wheel. Tap a filter to narrow it down.`;
+}
+
+$('#spinFilters').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b || spinning) return;
+  const g = b.dataset.group;
+  spinFilter[g] = spinFilter[g] === b.dataset.id ? '' : b.dataset.id;
+  renderSpinFilters();
+  lastIndex = -1;
+  drawWheel();
+});
+$('#spinCount').addEventListener('click', (e) => {
+  if (!e.target.closest('#spinClear') || spinning) return;
+  spinFilter.protein = '';
+  spinFilter.cuisine = '';
+  renderSpinFilters();
+  lastIndex = -1;
+  drawWheel();
+});
+
 function wheelItems() {
-  if (state.wheelMode === 'home') return mains().map((m) => ({ id: m.id, name: m.name }));
+  if (state.wheelMode === 'home') return filteredMains().map((m) => ({ id: m.id, name: m.name }));
   return state.restaurants.filter((r) => r.on).map((r) => ({ id: r.id, name: r.name }));
 }
 
@@ -234,7 +309,8 @@ function drawWheel() {
     ctx.font = `600 ${16 * dpr}px -apple-system, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(state.wheelMode === 'home' ? 'Add meals first' : 'Add some restaurants', r, r);
+    ctx.fillText(state.wheelMode !== 'home' ? 'Add some restaurants'
+      : mains().length ? 'No meals match' : 'Add meals first', r, r);
     return;
   }
 
@@ -406,7 +482,8 @@ canvas.addEventListener('pointercancel', endDrag);
 
 $('#spinBtn').addEventListener('click', () => {
   if (!wheelItems().length) {
-    toast(state.wheelMode === 'home' ? 'Add some meals first' : 'Add some restaurants first');
+    toast(state.wheelMode !== 'home' ? 'Add some restaurants first'
+      : mains().length ? 'No meals match those filters' : 'Add some meals first');
     return;
   }
   if (spinning) return;
@@ -486,6 +563,8 @@ function renderMode() {
   $$('#modeSwitch button').forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === state.wheelMode));
   $('#restPanel').hidden = state.wheelMode !== 'out';
   $('#homePanel').hidden = state.wheelMode !== 'home';
+  $('#spinFilterBox').hidden = state.wheelMode !== 'home';
+  renderSpinFilters();
   lastIndex = -1;
   drawWheel();
 }
@@ -544,6 +623,7 @@ $('#restList').addEventListener('click', (e) => {
 
 /* ================= Meals: week plan ================= */
 function renderMeals() {
+  renderSpinFilters();
   renderWeek();
   renderMealList();
   renderSideList();
@@ -747,7 +827,7 @@ $('#pickBody').addEventListener('click', (e) => {
 });
 
 /* ================= Meals: library ================= */
-const MEAL_FIELDS = ['name', 'kind', 'cuisine', 'ingredients', 'steps', 'time', 'servings', 'url', 'notes', 'image'];
+const MEAL_FIELDS = ['name', 'kind', 'cuisine', 'protein', 'ingredients', 'steps', 'time', 'servings', 'url', 'notes', 'image'];
 const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 function mealRow(m, markMine = false) {
@@ -1051,9 +1131,12 @@ function updateAutoCuisine() {
   const f = $('#mealForm').elements;
   const guess = guessCuisine({ name: f.name.value, ingredients: f.ingredients.value });
   f.cuisine.options[0].textContent = `Auto: ${CUISINES[guess]}`;
+  const prot = guessProteins({ name: f.name.value, ingredients: f.ingredients.value });
+  f.protein.options[0].textContent = `Auto: ${prot.length ? prot.map((k) => PROTEINS[k].label.replace(/^\S+ /, '')).join(', ') : 'none found'}`;
+  $('#proteinField').hidden = f.kind.value === 'side'; // sides aren't on the wheel
 }
 $('#mealForm').addEventListener('input', (e) => {
-  if (e.target.name === 'name' || e.target.name === 'ingredients') updateAutoCuisine();
+  if (['name', 'ingredients', 'kind'].includes(e.target.name)) updateAutoCuisine();
 });
 
 $('#mealForm').addEventListener('submit', (e) => {

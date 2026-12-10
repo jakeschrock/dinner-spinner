@@ -507,3 +507,9 @@ select { -webkit-appearance: none; appearance: none; padding-right: 28px;
 .side-check { flex: none; font-size: 20px; font-weight: 700; color: var(--accent); width: 22px; text-align: center; }
 .side-more { margin-bottom: 10px; }
 .side-more summary { padding: 8px 0; font-weight: 600; color: var(--accent); cursor: pointer; }
+
+/* ---------- Spin filters (Cook at Home) ---------- */
+.spin-filters { margin-top: 14px; }
+.spin-filters .filter-row { margin: 0 -16px; padding: 0 16px; }
+.spin-filters .footnote { text-align: center; }
+.spin-filters .link-btn { padding: 0 2px; font-size: inherit; }
