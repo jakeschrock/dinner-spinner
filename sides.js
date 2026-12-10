@@ -9,17 +9,20 @@ const CUISINES = {
   indian: 'Indian',
   mediterranean: 'Mediterranean',
   american: 'American',
+  seafood: 'Seafood',
   general: 'General',
 };
 
 // How well two different cuisines go together (same cuisine is always best).
 const CUISINE_FRIENDS = {
-  italian: { mediterranean: 2, american: 1 },
-  mediterranean: { italian: 2, indian: 1 },
+  italian: { mediterranean: 2, american: 1, seafood: 1 },
+  mediterranean: { italian: 2, indian: 1, seafood: 1 },
   indian: { mediterranean: 1 },
-  american: { italian: 1, mexican: 1 },
+  american: { italian: 1, mexican: 1, seafood: 1 },
   mexican: { american: 1 },
   asian: {},
+  // Fish and shellfish go well with lemony, herby and fresh sides from several cuisines.
+  seafood: { mediterranean: 2, american: 2, italian: 1, asian: 1, mexican: 1 },
 };
 
 // Words that point to a cuisine. "strong" words count double.
@@ -47,6 +50,11 @@ const CUISINE_WORDS = {
   american: {
     strong: 'bbq|barbecue|brisket|pulled pork|ribs|burgers?|hot dogs?|meatloaf|mac (and|&|n) cheese|ranch|buffalo|fried chicken|pot roast|sloppy joes?|cornbread|mashed potato(es)?|gravy|biscuits?|casserole|steaks?|pork chops?|wings|southern|cajun|creole|jambalaya|gumbo|grilled cheese|chicken tenders|chili con carne|beef chili|turkey chili|pot pie|ketchup|sandwich(es)?|cheeseburgers?|cheesesteak|shepherd.?s pie|chicken and dumplings',
     weak: 'cheddar|bacon|mustard|worcestershire|brown sugar|potatoes|corn|buttermilk|american cheese',
+  },
+  // Kept last: on a tie (e.g. "shrimp tacos", "salmon teriyaki") the other cuisine wins.
+  seafood: {
+    strong: 'seafood|fish(?! sauce)|salmon|tuna|cod|halibut|trout|tilapia|snapper|haddock|swordfish|mahi[- ]?mahi|sea bass|branzino|catfish|flounder|sole|shrimps?|prawns?|crabs?|crab ?cakes?|lobsters?|scallops?|clams?|mussels?|oysters?(?! sauce)|squid|calamari|octopus|scampi|chowder|cioppino|bouillabaisse|ceviche|poke|fish and chips|low ?country boil|shrimp boil|crawfish',
+    weak: 'old bay|lemon|dill|capers|tartar sauce|cocktail sauce',
   },
 };
 
@@ -222,5 +230,5 @@ function describeMain(info) {
 const SIDE_SEARCH = {
   asian: 'asian side dish', mexican: 'mexican side dish', italian: 'italian side dish',
   indian: 'indian side dish', mediterranean: 'mediterranean side dish', american: 'side dish',
-  general: 'side dish',
+  seafood: 'side dish for seafood', general: 'side dish',
 };
