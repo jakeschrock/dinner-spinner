@@ -399,12 +399,12 @@ a.btn {
     background: color-mix(in srgb, var(--hue) 28%, transparent);
   }
 }
-.tag-asian { --hue: #E04848; }
-.tag-mexican { --hue: #2FA35F; }
-.tag-italian { --hue: #D94F9A; }
-.tag-indian { --hue: #E39A1F; }
-.tag-mediterranean { --hue: #1AA3A8; }
-.tag-american { --hue: #8B5FDB; }
+.tag-asian { --hue: #E8C21C; }
+.tag-mexican { --hue: #F07A1A; }
+.tag-italian { --hue: #E03A3A; }
+.tag-indian { --hue: #A8693A; }
+.tag-mediterranean { --hue: #8B5FDB; }
+.tag-american { --hue: #2FA35F; }
 .tag-seafood { --hue: #3A80E0; }
 
 .wide-btn { width: 100%; margin-bottom: 8px; }

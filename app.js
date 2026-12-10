@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 28; // keep in step with CACHE in sw.js
+const APP_VERSION = 29; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
