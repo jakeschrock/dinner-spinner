@@ -8,8 +8,14 @@ Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved 
   uncheck one to skip it for now. "Cook at Home" spins your saved meals and can plan the winner for tonight.
 - **Meals tab**:
   - *This Week*: tap a day to pick a meal, roll a random one, or mark "Eating out".
-  - *My Meals*: your meal library with ingredients (one per line) and notes.
-  - *Shopping list*: combines the ingredients for the next 7 days, with check-offs and a Share button.
+  - *Sides*: after you pick a main, the app suggests sides that go with it (`sides.js`, plain rules, no AI).
+    Sides you've paired with that main before come first (⭐) and the favorite is added automatically next time.
+    Then sides from the same cuisine (guessed from the meal's name and ingredients, or set in Edit → Cuisine),
+    and it balances the plate: a veggie or salad when the main already has rice/pasta/potatoes, a starch when it doesn't.
+    Mixed-cuisine picks go under "Other sides". About 35 starter sides are built in; tap 📖 on one to save it to My Meals.
+  - *My Meals*: your meal library with ingredients (one per line) and notes. Set Type → Side dish to make a meal a side
+    (sides are left off the wheel and Surprise me).
+  - *Shopping list*: combines the ingredients (mains and sides) for the next 7 days, with check-offs and a Share button.
   - *Find a recipe*: searches (all, or one picked with the Site filter) Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur
     Baking inside the app. Filters (remembered between searches): Vegetarian / Vegan, Slow cooker /
     Instant Pot / Air fryer / Sheet pan / One pot / Grill, and ≤ 30 min / ≤ 1 hour. Filters are plain

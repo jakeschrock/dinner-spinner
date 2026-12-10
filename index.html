@@ -46,7 +46,7 @@
       </div>
 
       <div id="homePanel" class="panel" hidden>
-        <p>Spinning your saved meals. Add or edit them in the <b>My Meals</b> tab.</p>
+        <p>Spinning your main courses. Add or edit them in the <b>My Meals</b> tab. You can pick sides after you plan the winner.</p>
       </div>
     </section>
 
@@ -100,6 +100,26 @@
       <label>Name
         <input name="name" required maxlength="60" autocomplete="off">
       </label>
+      <div class="two-col">
+        <label>Type
+          <select name="kind">
+            <option value="">Main course</option>
+            <option value="side">Side dish</option>
+          </select>
+        </label>
+        <label>Cuisine
+          <select name="cuisine">
+            <option value="">Auto</option>
+            <option value="american">American</option>
+            <option value="asian">Asian</option>
+            <option value="indian">Indian</option>
+            <option value="italian">Italian</option>
+            <option value="mediterranean">Mediterranean</option>
+            <option value="mexican">Mexican</option>
+            <option value="general">Goes with anything</option>
+          </select>
+        </label>
+      </div>
       <label>Ingredients <small>(one per line)</small>
         <textarea name="ingredients" rows="6"></textarea>
       </label>
@@ -193,6 +213,7 @@
 
   <div id="toast" class="toast" hidden></div>
 
+  <script src="sides.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

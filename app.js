@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 9; // keep in step with CACHE in sw.js
+const APP_VERSION = 10; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -55,6 +55,8 @@ function defaults() {
       { id: uid(), name: 'Taco Night', ingredients: 'Ground beef\nTortillas\nShredded cheese\nLettuce\nSalsa', notes: '' },
     ],
     plan: {},          // { 'YYYY-MM-DD': mealId | '__out' }
+    sides: {},         // { 'YYYY-MM-DD': [sideRef] } sides for that day's main
+    pairs: {},         // { mainId: { sideRef: times paired } } to suggest them again
     shopChecked: {},   // { lowercased ingredient: true }
     sound: true,
     wheelMode: 'out',  // 'out' | 'home'
@@ -74,10 +76,25 @@ const state = load();
 const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
 const mealById = (id) => state.meals.find((m) => m.id === id);
 
+/* Sides: a meal with kind 'side', or a starter side (id "s:...", see sides.js). */
+const isSide = (m) => m && m.kind === 'side';
+const mains = () => state.meals.filter((m) => !isSide(m));
+const sideByRef = (ref) => (String(ref).startsWith('s:')
+  ? STARTER_SIDES.find((x) => x.id === ref)
+  : mealById(ref));
+// Your saved sides, plus starter sides you haven't saved under the same name.
+function allSides() {
+  const saved = state.meals.filter(isSide);
+  const names = new Set(saved.map((m) => m.name.trim().toLowerCase()));
+  return saved.concat(STARTER_SIDES.filter((x) => !names.has(x.name.toLowerCase())));
+}
+const daySides = (key) => (state.sides[key] || []).map(sideByRef).filter(Boolean);
+
 // Drop plan entries for days that have passed.
 (function prunePlan() {
   const today = dayKey(new Date());
   for (const k of Object.keys(state.plan)) if (k < today) delete state.plan[k];
+  for (const k of Object.keys(state.sides)) if (k < today || !state.sides[k].length) delete state.sides[k];
   save();
 })();
 
@@ -166,7 +183,7 @@ const STOP_SPEED = 0.00012;  // rad/ms
 const MIN_FLICK = 0.003;     // below this a release doesn't spin
 
 function wheelItems() {
-  if (state.wheelMode === 'home') return state.meals.map((m) => ({ id: m.id, name: m.name }));
+  if (state.wheelMode === 'home') return mains().map((m) => ({ id: m.id, name: m.name }));
   return state.restaurants.filter((r) => r.on).map((r) => ({ id: r.id, name: r.name }));
 }
 
@@ -415,12 +432,13 @@ $('#resultActions').addEventListener('click', (e) => {
   const b = e.target.closest('[data-res]');
   if (!b) return;
   const dlg = $('#resultDialog');
-  if (b.dataset.res === 'plan') {
-    state.plan[dayKey(new Date())] = dlg.dataset.id;
-    save();
-    toast('Added to tonight');
-  }
   dlg.close();
+  if (b.dataset.res === 'plan') {
+    const key = dayKey(new Date());
+    setMain(key, dlg.dataset.id);
+    toast('Added to tonight');
+    openPicker(key, 'sides'); // pick sides to go with it
+  }
   if (b.dataset.res === 'again') $('#spinBtn').click();
   if (b.dataset.res === 'view') openRecipe(dlg.dataset.id);
 });
@@ -509,6 +527,8 @@ function renderWeek() {
       const m = mealById(v);
       label = m ? esc(m.name) : 'Tap to plan';
       cls = m ? '' : 'muted';
+      const sides = m ? daySides(k) : [];
+      if (sides.length) label += `<small class="day-sides">+ ${sides.map((x) => esc(x.name)).join(', ')}</small>`;
     }
     return `<li><button class="day ${i === 0 ? 'today' : ''}" data-key="${k}" data-i="${i}">
       <span class="day-name">${dayLabel(d, i)}<small>${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>
@@ -519,60 +539,180 @@ function renderWeek() {
 
 $('#weekList').addEventListener('click', (e) => {
   const b = e.target.closest('button.day');
-  if (b) openPicker(b.dataset.key, Number(b.dataset.i));
+  if (b) openPicker(b.dataset.key);
 });
 
-function openPicker(key, i) {
-  const d = nextDays(7)[i];
+function dayTitle(key) {
+  const [y, mo, da] = key.split('-').map(Number);
+  const d = new Date(y, mo - 1, da);
+  const i = nextDays(7).findIndex((x) => dayKey(x) === key);
+  return `${dayLabel(d, i)}, ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+}
+
+// The day sheet has two views: choosing the main ('main') and choosing its sides ('sides').
+function openPicker(key, view = 'main') {
+  const dlg = $('#pickDialog');
+  dlg.dataset.key = key;
+  dlg.dataset.screen = view;
+  if (view === 'sides') renderSidePicker(key);
+  else renderMainPicker(key);
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+function renderMainPicker(key) {
   const current = state.plan[key];
-  $('#pickTitle').textContent = `${dayLabel(d, i)}, ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
-  const mealsHtml = state.meals.length
-    ? state.meals.map((m) => `<button data-pick="${m.id}" class="${current === m.id ? 'current' : ''}">${esc(m.name)}</button>`).join('')
+  const main = mealById(current);
+  $('#pickTitle').textContent = dayTitle(key);
+  const list = mains();
+  const mealsHtml = list.length
+    ? list.map((m) => `<button data-pick="${m.id}" class="${current === m.id ? 'current' : ''}">${esc(m.name)}</button>`).join('')
     : '<p class="footnote">No saved meals yet. Add some in “My Meals”.</p>';
+  const sides = main ? daySides(key) : [];
+  const summary = main ? `
+    <div class="pick-summary">
+      <button data-view="${main.id}">📖 ${esc(main.name)}</button>
+      ${sides.map((x) => `<button data-view="${esc(x.id)}" class="side-view">${SIDE_TYPES[sideTypeOf(x)].icon} ${esc(x.name)}</button>`).join('')}
+      <button data-pick="__sides" class="secondary">${sides.length ? '🥗 Change sides' : '🥗 + Add a side'}</button>
+    </div>
+    <h4 class="pick-head">Change the main</h4>` : '';
   $('#pickBody').innerHTML = `
+    ${summary}
     <div class="pick-list">${mealsHtml}</div>
-    ${mealById(current) ? '<button data-pick="__view" class="wide-btn">📖 View recipe</button>' : ''}
     <div class="pick-actions">
       <button data-pick="__random" class="secondary">🎲 Surprise me</button>
       <button data-pick="__out" class="${current === '__out' ? 'current' : ''}">🍽️ Eating out</button>
       <button data-pick="__clear">Clear</button>
       <button data-pick="__cancel">Cancel</button>
     </div>`;
-  const dlg = $('#pickDialog');
-  dlg.dataset.key = key;
-  dlg.showModal();
+}
+
+function sideRowHtml(item, key) {
+  const on = (state.sides[key] || []).includes(item.side.id);
+  return `<button class="side-row${on ? ' on' : ''}" data-side="${esc(item.side.id)}" aria-pressed="${on}">
+    <span class="side-ico">${SIDE_TYPES[item.type].icon}</span>
+    <span class="side-text"><strong>${esc(item.side.name)}</strong>${item.reason ? `<small>${esc(item.reason)}</small>` : ''}</span>
+    <span class="side-check">${on ? '✓' : '+'}</span>
+  </button>`;
+}
+
+function renderSidePicker(key) {
+  const main = mealById(state.plan[key]);
+  if (!main) { renderMainPicker(key); return; }
+  const wasOpen = $('#pickBody details')?.open;
+  const { info, suggested, other } = rankSides(main, allSides(), state.pairs[main.id]);
+  const chosen = daySides(key);
+  $('#pickTitle').textContent = `Sides for ${main.name}`;
+  $('#pickBody').innerHTML = `
+    <p class="footnote pick-sub">${esc(dayTitle(key))} · ${esc(describeMain(info))}</p>
+    ${info.cuisine === 'general' && !main.cuisine ? '<p class="footnote pick-sub">Tip: set a cuisine on this meal (Edit) for closer matches.</p>' : ''}
+    ${chosen.length ? `<div class="side-chosen">${chosen.map((x) => `<button class="chip" data-side="${esc(x.id)}" aria-pressed="true">${esc(x.name)} ✕</button>`).join('')}</div>` : ''}
+    <h4 class="pick-head">Suggested</h4>
+    <div class="side-list">${suggested.map((x) => sideRowHtml(x, key)).join('') || '<p class="footnote">No close matches. Look through the other sides below.</p>'}</div>
+    ${other.length ? `<details class="side-more"${wasOpen ? ' open' : ''}><summary>Other sides (${other.length})</summary>
+      <div class="side-list">${other.map((x) => sideRowHtml(x, key)).join('')}</div></details>` : ''}
+    <button data-pick="__findside" class="wide-btn">🔍 Find ${info.cuisine === 'general' ? 'a side' : `${CUISINES[info.cuisine] === 'Asian' ? 'an' : 'a'} ${CUISINES[info.cuisine]} side`} online</button>
+    <div class="row">
+      <button data-pick="__back">‹ Back</button>
+      <span class="spacer"></span>
+      <button data-pick="__done" class="primary">Done</button>
+    </div>`;
+}
+
+// Add or remove a side for a day, and remember the pairing for next time.
+function toggleSide(key, ref) {
+  const mainId = state.plan[key];
+  if (!mealById(mainId)) return;
+  const list = state.sides[key] || [];
+  const pairs = state.pairs[mainId] || (state.pairs[mainId] = {});
+  if (list.includes(ref)) {
+    state.sides[key] = list.filter((x) => x !== ref);
+    if (!state.sides[key].length) delete state.sides[key];
+    if (pairs[ref] > 1) pairs[ref]--;
+    else delete pairs[ref];
+    if (!Object.keys(pairs).length) delete state.pairs[mainId];
+  } else {
+    state.sides[key] = [...list, ref];
+    pairs[ref] = (pairs[ref] || 0) + 1;
+  }
+  save();
+}
+
+// Set a day's main. A new main starts with its usual side, if it has one.
+function setMain(key, mainId) {
+  if (state.plan[key] === mainId) return;
+  delete state.sides[key];
+  state.plan[key] = mainId;
+  const usual = Object.entries(state.pairs[mainId] || {})
+    .filter(([ref]) => sideByRef(ref))
+    .sort((a, b) => b[1] - a[1])[0];
+  save();
+  if (usual) toggleSide(key, usual[0]);
+}
+
+function clearDay(key, value) {
+  delete state.sides[key];
+  if (value) state.plan[key] = value;
+  else delete state.plan[key];
+  save();
 }
 
 $('#pickBody').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-pick]');
-  if (!b) return;
   const dlg = $('#pickDialog');
   const key = dlg.dataset.key;
+  const view = e.target.closest('[data-view]');
+  if (view) {
+    const ref = view.dataset.view;
+    if (ref.startsWith('s:')) openRecipe(null, sideByRef(ref), () => saveStarterSide(ref));
+    else openRecipe(ref);
+    return;
+  }
+  const side = e.target.closest('[data-side]');
+  if (side) {
+    toggleSide(key, side.dataset.side);
+    renderSidePicker(key);
+    renderWeek();
+    return;
+  }
+  const b = e.target.closest('[data-pick]');
+  if (!b) return;
   const v = b.dataset.pick;
-  if (v === '__cancel') { dlg.close(); return; }
-  if (v === '__view') { dlg.close(); openRecipe(state.plan[key]); return; }
-  if (v === '__clear') delete state.plan[key];
-  else if (v === '__random') {
-    if (!state.meals.length) { toast('Add some meals first'); return; }
+  if (v === '__cancel' || v === '__done') { dlg.close(); return; }
+  if (v === '__back') { openPicker(key, 'main'); return; }
+  if (v === '__sides') { openPicker(key, 'sides'); return; }
+  if (v === '__findside') {
+    const info = mainSummary(mealById(state.plan[key]));
+    openFind(SIDE_SEARCH[info.cuisine], { sides: true });
+    return;
+  }
+  if (v === '__clear' || v === '__out') {
+    clearDay(key, v === '__out' ? '__out' : '');
+    renderWeek();
+    dlg.close();
+    return;
+  }
+  let pick = v;
+  if (v === '__random') {
+    const list = mains();
+    if (!list.length) { toast('Add some meals first'); return; }
     // Prefer meals not already planned this week.
     const planned = new Set(Object.values(state.plan));
-    const fresh = state.meals.filter((m) => !planned.has(m.id));
-    const pool = fresh.length ? fresh : state.meals;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    state.plan[key] = pick.id;
-    toast(`🎲 ${pick.name}`);
-  } else state.plan[key] = v;
-  save();
+    const fresh = list.filter((m) => !planned.has(m.id));
+    const pool = fresh.length ? fresh : list;
+    pick = pool[Math.floor(Math.random() * pool.length)].id;
+    toast(`🎲 ${mealById(pick).name}`);
+  }
+  setMain(key, pick);
   renderWeek();
-  dlg.close();
+  openPicker(key, 'sides'); // next: what goes with it
 });
 
 /* ================= Meals: library ================= */
-const MEAL_FIELDS = ['name', 'ingredients', 'steps', 'time', 'servings', 'url', 'notes', 'image'];
+const MEAL_FIELDS = ['name', 'kind', 'cuisine', 'ingredients', 'steps', 'time', 'servings', 'url', 'notes', 'image'];
 const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 function renderMealList() {
-  $('#mealList').innerHTML = state.meals.map((m) => {
+  const row = (m) => {
     const tag = m.url ? ' <span class="tag">recipe</span>' : '';
     return `<li class="swipe-row" data-id="${m.id}">
       <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
@@ -580,7 +720,11 @@ function renderMealList() {
         <strong>${esc(m.name)}${tag}</strong>
       </button>
     </li>`;
-  }).join('') || '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>';
+  };
+  const sides = state.meals.filter(isSide);
+  $('#mealList').innerHTML = (mains().map(row).join('')
+    + (sides.length ? `<li class="list-head">Sides</li>${sides.map(row).join('')}` : ''))
+    || '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>';
   openRow = null;
 }
 
@@ -592,13 +736,19 @@ function deleteMeal(id) {
   if (idx < 0) return;
   const [meal] = state.meals.splice(idx, 1);
   const planned = Object.entries(state.plan).filter(([, v]) => v === id);
-  for (const [k] of planned) delete state.plan[k];
+  const oldSides = JSON.parse(JSON.stringify(state.sides));
+  for (const [k] of planned) { delete state.plan[k]; delete state.sides[k]; }
+  for (const [k, refs] of Object.entries(state.sides)) {
+    state.sides[k] = refs.filter((r) => r !== id);
+    if (!state.sides[k].length) delete state.sides[k];
+  }
   save();
   renderMeals();
   drawWheel();
   toast(`Deleted “${meal.name}”`, 'Undo', () => {
     state.meals.splice(Math.min(idx, state.meals.length), 0, meal);
     for (const [k, v] of planned) if (!state.plan[k]) state.plan[k] = v;
+    for (const [k, refs] of Object.entries(oldSides)) if (state.plan[k]) state.sides[k] = refs;
     save();
     renderMeals();
     drawWheel();
@@ -687,10 +837,21 @@ function openMealEditor(id, draft = null) {
   form.dataset.id = id || '';
   $('#mealTitle').textContent = id ? 'Edit meal' : draft ? 'Check & save recipe' : 'New meal';
   for (const f of MEAL_FIELDS) form.elements[f].value = (m && m[f]) || '';
+  updateAutoCuisine();
   $('#mealDelete').hidden = !id;
   $('#mealDialog').showModal();
   $('#mealDialog').scrollTop = 0;
 }
+
+// The "Auto" cuisine choice shows what the app guessed from the name and ingredients.
+function updateAutoCuisine() {
+  const f = $('#mealForm').elements;
+  const guess = guessCuisine({ name: f.name.value, ingredients: f.ingredients.value });
+  f.cuisine.options[0].textContent = `Auto: ${CUISINES[guess]}`;
+}
+$('#mealForm').addEventListener('input', (e) => {
+  if (e.target.name === 'name' || e.target.name === 'ingredients') updateAutoCuisine();
+});
 
 $('#mealForm').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -711,14 +872,23 @@ $('#mealForm').addEventListener('submit', (e) => {
   $('#mealDialog').close();
   renderMeals();
   drawWheel();
+  const pick = $('#pickDialog');
+  if (pick.open) openPicker(pick.dataset.key, pick.dataset.screen);
 });
 
 /* ================= Recipe view ================= */
 // Show a saved meal, or (with preview) a search result that isn't saved yet.
-function openRecipe(id, preview = null) {
+// onAdd: what "+ Add to My Meals" does for a preview.
+let recipeOnAdd = null;
+function openRecipe(id, preview = null, onAdd = null) {
   const m = preview || mealById(id);
   if (!m) return;
-  const meta = [m.time && `⏱ ${esc(m.time)}`, m.servings && `🍽 ${esc(m.servings)}`].filter(Boolean).join(' · ');
+  const kind = isSide(m) ? `${SIDE_TYPES[sideTypeOf(m)].icon} Side` : 'Main';
+  const cuisine = cuisineOf(m);
+  const meta = [
+    `${kind}${cuisine === 'general' ? '' : ` · ${CUISINES[cuisine]}`}`,
+    m.time && `⏱ ${esc(m.time)}`, m.servings && `🍽 ${esc(m.servings)}`,
+  ].filter(Boolean).join(' · ');
   const ing = lines(m.ingredients);
   const steps = lines(m.steps);
   let host = '';
@@ -748,7 +918,8 @@ function openRecipe(id, preview = null) {
     ${host ? `<p><a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener">View on ${esc(host)} ↗</a></p>` : ''}`;
   $('#recipeDialog').dataset.id = id || '';
   $('#recipeEdit').hidden = !!preview;
-  $('#recipeAdd').hidden = !preview;
+  recipeOnAdd = onAdd;
+  $('#recipeAdd').hidden = !onAdd;
   $('#recipeDone').textContent = preview ? 'Close' : 'Done';
   $('#recipeDone').classList.toggle('primary', !preview);
   $('#recipeDialog').showModal();
@@ -823,10 +994,15 @@ const queryWords = (q) => q.toLowerCase().split(/[^a-z0-9]+/)
   .filter((w) => w.length > 2 && !STOP_WORDS.has(w))
   .map((w) => (w.length > 4 ? w.replace(/(es|s)$/, '') : w));
 
+// Recipe sites tag sides with a category like "Side Dish".
+const SIDE_TAG_RE = /\bside dish(es)?\b|\bsides?\b/i;
+let findSides = false; // searching for a side to go with a main
+
 function recipeMatches(r, words, f) {
   const facts = r.facts || {};
   const about = `${r.name}\n${facts.tags || ''}`.toLowerCase();
   const hay = `${about}\n${r.ingredients}`.toLowerCase();
+  if (findSides && !(SIDE_TAG_RE.test(facts.tags || '') || /salad|slaw/.test(r.name.toLowerCase()))) return false;
   if (!words.every((w) => hay.includes(w))) return false;
   if (f.diet && !passesDiet(f.diet, r.ingredients)) return false;
   const method = FILTERS.method.find((m) => m.id === f.method);
@@ -920,7 +1096,7 @@ async function runSearch() {
   // One site picked: ask it for more, since it fills the whole list.
   const sites = f.site ? SEARCH_SITES.filter((x) => x.id === f.site) : SEARCH_SITES;
   findStatus(sites.length === 1 ? `Searching ${sites[0].name}…` : 'Searching your recipe sites…');
-  const words = queryWords(q);
+  const words = findSides ? [] : queryWords(q); // side searches match on the "side dish" tag instead
   const per = sites.length === 1 ? 25 : f.diet || f.method || f.time ? 15 : 8;
   let failed = 0;
   const lists = await Promise.all(sites.map((site) =>
@@ -974,6 +1150,7 @@ function addFoundRecipe(i) {
   if (!item || isSaved(item.recipe.url)) return;
   const meal = { id: uid() };
   for (const k of MEAL_FIELDS) meal[k] = item.recipe[k] || '';
+  if (findSides) meal.kind = 'side';
   state.meals.push(meal);
   save();
   renderMeals();
@@ -983,7 +1160,8 @@ function addFoundRecipe(i) {
   toast(`Added ${meal.name}`);
 }
 
-function openFind(q) {
+function openFind(q, opts = {}) {
+  findSides = !!opts.sides;
   $('#findInput2').value = q;
   $('#findDialog').showModal();
   renderFilters(); // after opening, so chips have a size to scroll to
@@ -1005,10 +1183,15 @@ $('#findForm2').addEventListener('submit', (e) => {
   e.preventDefault();
   $('#findInput2').blur();
   $('#findInput').value = $('#findInput2').value.trim();
+  findSides = false;
   runSearch();
 });
 
-$('#findDialog').addEventListener('close', () => { searchRun++; });
+$('#findDialog').addEventListener('close', () => {
+  searchRun++;
+  const pick = $('#pickDialog');
+  if (pick.open) openPicker(pick.dataset.key, pick.dataset.screen); // show sides you just added
+});
 
 $('#findResults').addEventListener('click', (e) => {
   const li = e.target.closest('li[data-i]');
@@ -1016,16 +1199,36 @@ $('#findResults').addEventListener('click', (e) => {
   const i = Number(li.dataset.i);
   if (e.target.closest('[data-add]')) addFoundRecipe(i);
   else if (e.target.closest('[data-preview]') && found[i]) {
-    $('#recipeDialog').dataset.found = i;
-    openRecipe(null, found[i].recipe);
-    $('#recipeAdd').hidden = isSaved(found[i].recipe.url);
+    openRecipe(null, found[i].recipe, isSaved(found[i].recipe.url) ? null : () => addFoundRecipe(i));
   }
 });
 
 $('#recipeAdd').addEventListener('click', () => {
-  addFoundRecipe(Number($('#recipeDialog').dataset.found));
+  if (recipeOnAdd) recipeOnAdd();
   $('#recipeDialog').close();
 });
+
+// Save a starter side to My Meals (so you can edit it), and point plans at the saved copy.
+function saveStarterSide(ref) {
+  const x = sideByRef(ref);
+  if (!x) return;
+  const meal = { id: uid(), sideType: x.sideType };
+  for (const k of MEAL_FIELDS) meal[k] = x[k] || '';
+  meal.notes = '';
+  state.meals.push(meal);
+  for (const refs of Object.values(state.sides)) {
+    const i = refs.indexOf(ref);
+    if (i >= 0) refs[i] = meal.id;
+  }
+  for (const counts of Object.values(state.pairs)) {
+    if (counts[ref]) { counts[meal.id] = (counts[meal.id] || 0) + counts[ref]; delete counts[ref]; }
+  }
+  save();
+  renderMeals();
+  const pick = $('#pickDialog');
+  if (pick.open) openPicker(pick.dataset.key, pick.dataset.screen);
+  toast(`Saved ${meal.name} to My Meals`);
+}
 
 // "https://site.com/recipe/123/worlds-best-lasagna/" -> "Worlds Best Lasagna"
 function nameFromUrl(url) {
@@ -1172,8 +1375,11 @@ function recipeFromPage(data) {
   if (!r) return null;
   const time = readDuration(r.totalTime) ||
     [readDuration(r.prepTime), readDuration(r.cookTime)].filter(Boolean).join(' + ');
+  const tags = [].concat(r.keywords || [], r.recipeCategory || [], r.recipeCuisine || [])
+    .map(cleanText).join(', ');
   return {
     name: cleanText(r.name) || cleanText(data.title),
+    kind: /\bside dish(es)?\b|^sides?$/im.test([].concat(r.recipeCategory || []).map(cleanText).join('\n')) ? 'side' : '',
     ingredients: [].concat(r.recipeIngredient || r.ingredients || []).map(cleanText).filter(Boolean).join('\n'),
     steps: flattenSteps(r.recipeInstructions).join('\n'),
     time,
@@ -1184,8 +1390,7 @@ function recipeFromPage(data) {
     // Used by search filters only; not saved with the meal.
     facts: {
       minutes: isoMinutes(r.totalTime) || (isoMinutes(r.prepTime) + isoMinutes(r.cookTime)),
-      tags: [].concat(r.keywords || [], r.recipeCategory || [], r.recipeCuisine || [])
-        .map(cleanText).join(', '),
+      tags,
     },
   };
 }
@@ -1199,12 +1404,13 @@ $('#mealDelete').addEventListener('click', () => {
 function shoppingItems() {
   const map = new Map();
   for (const d of nextDays(7)) {
-    const m = mealById(state.plan[dayKey(d)]);
-    if (!m) continue;
-    for (let line of (m.ingredients || '').split('\n')) {
+    const day = dayKey(d);
+    const main = mealById(state.plan[day]);
+    if (!main) continue;
+    for (let line of [main, ...daySides(day)].map((m) => m.ingredients || '').join('\n').split('\n')) {
       line = line.replace(/^[-•*\s]+/, '').trim();
       if (!line) continue;
-      const key = line.toLowerCase();
+      const key = line.toLowerCase().replace(/\s*,.*$/, ''); // "Soy sauce, 1 tbsp" and "Soy sauce" are one item
       const entry = map.get(key);
       if (entry) entry.count++;
       else map.set(key, { key, name: line, count: 1 });
