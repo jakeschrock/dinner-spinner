@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 20; // keep in step with CACHE in sw.js
+const APP_VERSION = 21; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -49,6 +49,7 @@ function defaults() {
   return {
     restaurants: ['Pizza', 'Tacos', 'Sushi', 'Burgers', 'Thai', 'Chinese', 'BBQ', 'Italian']
       .map((name) => ({ id: uid(), name, on: true })),
+    places: [],        // your restaurants: { id, name, cats: [wheel slice ids] }
     meals: [
       { id: uid(), name: 'Spaghetti & Meatballs', ingredients: 'Spaghetti\nGround beef\nMarinara sauce\nParmesan', notes: '' },
       { id: uid(), name: 'Chicken Stir Fry', ingredients: 'Chicken breast\nBroccoli\nBell pepper\nSoy sauce\nRice', notes: '' },
@@ -504,7 +505,8 @@ function showResult(item) {
     actions.push('<button data-res="days">📅 Plan for another day</button>');
     actions.push('<button data-res="view">📖 View recipe</button>');
   } else {
-    actions.push(`<a class="btn" href="https://maps.apple.com/?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener">📍 Find nearby</a>`);
+    actions.push(placeResultsHtml(item));
+    actions.push(`<a class="btn" href="${mapsUrl(item.name)}" target="_blank" rel="noopener">🔍 Find ${esc(item.name)} nearby</a>`);
   }
   actions.push('<button data-res="again">Spin again</button>');
   actions.push('<button data-res="close">Done</button>');
@@ -513,6 +515,8 @@ function showResult(item) {
   dlg.dataset.id = item.id;
   dlg.dataset.item = JSON.stringify(item);
   dlg.showModal();
+  // Don't pop up the keyboard for the "Add one" box until it's tapped.
+  if (document.activeElement && document.activeElement.id === 'resultPlaceInput') document.activeElement.blur();
 }
 
 // Swap the result buttons for a list of the coming days, showing what each already has.
@@ -558,10 +562,19 @@ $('#resultActions').addEventListener('click', (e) => {
   if (b.dataset.res === 'view') openRecipe(dlg.dataset.id);
 });
 
+// No saved spots for this cuisine yet: add one right from the popup.
+$('#resultActions').addEventListener('submit', (e) => {
+  if (e.target.id !== 'resultPlaceForm') return;
+  e.preventDefault();
+  const dlg = $('#resultDialog');
+  if (addPlace($('#resultPlaceInput').value, dlg.dataset.id)) showResult(JSON.parse(dlg.dataset.item));
+});
+
 /* ================= Mode switch & restaurants ================= */
 function renderMode() {
   $$('#modeSwitch button').forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === state.wheelMode));
   $('#restPanel').hidden = state.wheelMode !== 'out';
+  $('#placePanel').hidden = state.wheelMode !== 'out';
   $('#homePanel').hidden = state.wheelMode !== 'home';
   $('#spinFilterBox').hidden = state.wheelMode !== 'home';
   renderSpinFilters();
@@ -577,6 +590,8 @@ $('#modeSwitch').addEventListener('click', (e) => {
 });
 
 function renderRestaurants() {
+  renderPlaceCatSelect();
+  renderPlaces();
   $('#restList').innerHTML = state.restaurants.map((r) => `
     <li data-id="${r.id}">
       <label class="check">
@@ -615,10 +630,127 @@ $('#restList').addEventListener('change', (e) => {
 $('#restList').addEventListener('click', (e) => {
   if (!e.target.closest('[data-del]')) return;
   const li = e.target.closest('li[data-id]');
-  state.restaurants = state.restaurants.filter((x) => x.id !== li.dataset.id);
+  const id = li.dataset.id;
+  state.restaurants = state.restaurants.filter((x) => x.id !== id);
+  for (const p of state.places) p.cats = p.cats.filter((c) => c !== id);
   save();
   renderRestaurants();
   drawWheel();
+});
+
+/* --- My restaurants: real places, each tagged with the wheel slices it fits --- */
+const mapsUrl = (q) => `https://maps.apple.com/?q=${encodeURIComponent(q)}`;
+const catName = (id) => (state.restaurants.find((r) => r.id === id) || {}).name;
+const placesFor = (catId) => state.places.filter((p) => p.cats.includes(catId))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+function placeResultsHtml(item) {
+  const list = placesFor(item.id);
+  if (!list.length) {
+    return `<p class="footnote place-none">No ${esc(item.name)} restaurants saved yet.</p>
+      <form id="resultPlaceForm" class="add-row">
+        <input id="resultPlaceInput" placeholder="Add one" maxlength="50" autocomplete="off" enterkeyhint="done">
+        <button class="primary" type="submit">Add</button>
+      </form>`;
+  }
+  return `<p class="pick-head place-head">Your ${esc(item.name)} spots</p>
+    ${list.map((p) => `<a class="btn place-go" href="${mapsUrl(p.name)}" target="_blank" rel="noopener">📍 ${esc(p.name)}</a>`).join('')}`;
+}
+
+function renderPlaceCatSelect() {
+  const sel = $('#placeCat');
+  const keep = sel.value;
+  sel.innerHTML = '<option value="">Cuisine…</option>'
+    + state.restaurants.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  if (state.restaurants.some((r) => r.id === keep)) sel.value = keep;
+}
+
+function renderPlaces() {
+  const list = [...state.places].sort((a, b) => a.name.localeCompare(b.name));
+  $('#placeList').innerHTML = list.map((p) => {
+    const cats = p.cats.map(catName).filter(Boolean);
+    return `<li><button class="place-row" data-place="${p.id}">
+      <span class="place-name">${esc(p.name)}</span>
+      <small class="${cats.length ? '' : 'place-untagged'}">${cats.length ? esc(cats.join(', ')) : 'No cuisine yet'}</small>
+    </button></li>`;
+  }).join('') || '<li class="empty">No restaurants yet. Add your favorites above.</li>';
+}
+
+// Adds a restaurant under one wheel slice. Returns true if it was added.
+function addPlace(rawName, catId) {
+  const name = rawName.trim();
+  if (!name) return false;
+  const same = state.places.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  if (same) {
+    if (!catId || same.cats.includes(catId)) { toast('Already on your list'); return false; }
+    same.cats.push(catId); // same place, another cuisine
+  } else {
+    state.places.push({ id: uid(), name, cats: catId ? [catId] : [] });
+  }
+  save();
+  renderPlaces();
+  toast(catId ? `Added to ${catName(catId)}` : 'Added');
+  return true;
+}
+
+$('#placeForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!$('#placeInput').value.trim()) return;
+  if (!$('#placeCat').value) { toast('Pick a cuisine for it'); $('#placeCat').focus(); return; }
+  if (addPlace($('#placeInput').value, $('#placeCat').value)) $('#placeInput').value = '';
+});
+
+$('#placeList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-place]');
+  if (b) openPlaceEditor(b.dataset.place);
+});
+
+function openPlaceEditor(id) {
+  const p = state.places.find((x) => x.id === id);
+  if (!p) return;
+  const dlg = $('#placeDialog');
+  dlg.dataset.id = id;
+  $('#placeEditForm').elements.name.value = p.name;
+  $('#placeCats').innerHTML = state.restaurants.map((r) =>
+    `<button type="button" class="chip" data-cat="${r.id}" aria-pressed="${p.cats.includes(r.id)}">${esc(r.name)}</button>`).join('');
+  dlg.showModal();
+}
+
+$('#placeCats').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-cat]');
+  if (c) c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true');
+});
+
+$('#placeEditForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const dlg = $('#placeDialog');
+  const p = state.places.find((x) => x.id === dlg.dataset.id);
+  const name = e.target.elements.name.value.trim();
+  if (!p || !name) return;
+  if (state.places.some((x) => x !== p && x.name.toLowerCase() === name.toLowerCase())) {
+    toast('Already on your list');
+    return;
+  }
+  p.name = name;
+  p.cats = $$('#placeCats [data-cat][aria-pressed="true"]').map((c) => c.dataset.cat);
+  save();
+  renderPlaces();
+  dlg.close();
+});
+
+$('#placeDelete').addEventListener('click', () => {
+  const dlg = $('#placeDialog');
+  const i = state.places.findIndex((x) => x.id === dlg.dataset.id);
+  if (i < 0) return;
+  const [gone] = state.places.splice(i, 1);
+  save();
+  renderPlaces();
+  dlg.close();
+  toast(`Deleted ${gone.name}`, 'Undo', () => {
+    state.places.splice(i, 0, gone);
+    save();
+    renderPlaces();
+  });
 });
 
 /* ================= Meals: week plan ================= */

@@ -513,3 +513,21 @@ select { -webkit-appearance: none; appearance: none; padding-right: 28px;
 .spin-filters .filter-row { margin: 0 -16px; padding: 0 16px; }
 .spin-filters .footnote { text-align: center; }
 .spin-filters .link-btn { padding: 0 2px; font-size: inherit; }
+
+/* ---------- My restaurants (Eat Out) ---------- */
+.place-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.place-form .add-row { margin-bottom: 0; }
+.place-form select { flex: 1; }
+.list li .place-row {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  text-align: left; border: none; background: transparent; padding: 2px 0;
+}
+.place-row .place-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place-row small { color: var(--muted); font-size: 13px; }
+.place-row small.place-untagged { color: var(--accent); }
+.place-cats { flex-direction: row; flex-wrap: wrap; margin-bottom: 6px; }
+.place-head { margin: 0 0 2px; }
+.place-none { margin: 0; }
+.stack a.place-go { text-align: left; font-weight: 600; border-color: var(--accent); }
+#resultActions .add-row { margin: 0 0 4px; }
+#resultActions .add-row button { width: auto; padding: 10px 16px; }

@@ -41,13 +41,26 @@
       </div>
 
       <div id="restPanel" class="panel">
-        <h2>Restaurants</h2>
+        <h2>On the wheel</h2>
         <form id="restForm" class="add-row">
-          <input id="restInput" placeholder="Add a restaurant" maxlength="40" autocomplete="off" enterkeyhint="done">
+          <input id="restInput" placeholder="Add a cuisine, e.g. Pizza" maxlength="40" autocomplete="off" enterkeyhint="done">
           <button class="primary" type="submit">Add</button>
         </form>
         <ul id="restList" class="list"></ul>
-        <p class="footnote">Uncheck a spot to leave it off the wheel for now.</p>
+        <p class="footnote">Uncheck one to leave it off the wheel for now.</p>
+      </div>
+
+      <div id="placePanel" class="panel">
+        <h2>My restaurants</h2>
+        <form id="placeForm" class="place-form">
+          <input id="placeInput" placeholder="Add a restaurant" maxlength="50" autocomplete="off" enterkeyhint="done">
+          <div class="add-row">
+            <select id="placeCat" aria-label="Cuisine"></select>
+            <button class="primary" type="submit">Add</button>
+          </div>
+        </form>
+        <ul id="placeList" class="list"></ul>
+        <p class="footnote">When the wheel lands on a cuisine, you'll see your restaurants for it. Tap one to change its name or cuisines.</p>
       </div>
 
       <div id="homePanel" class="panel" hidden>
@@ -121,6 +134,24 @@
     <p class="result-label">Tonight it's…</p>
     <p id="resultName" class="result-name"></p>
     <div id="resultActions" class="stack"></div>
+  </dialog>
+
+  <!-- Edit a restaurant -->
+  <dialog id="placeDialog" class="sheet">
+    <form id="placeEditForm">
+      <h3>Edit restaurant</h3>
+      <label>Name
+        <input name="name" required maxlength="50" autocomplete="off">
+      </label>
+      <p class="pick-head">Shows up when the wheel lands on…</p>
+      <div id="placeCats" class="filters place-cats"></div>
+      <div class="row">
+        <button type="button" id="placeDelete" class="danger">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Pick a meal for a day -->

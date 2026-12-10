@@ -4,8 +4,9 @@ An iPhone-friendly PWA: swipe the wheel to pick where to eat, and plan meals to 
 Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved on the phone (localStorage).
 
 ## Features
-- **Spin tab**: flick the wheel with your finger (or tap Spin). "Eat Out" spins your restaurants;
-  uncheck one to skip it for now. "Cook at Home" spins your saved meals and can plan the winner for tonight.
+- **Spin tab**: flick the wheel with your finger (or tap Spin). "Eat Out" spins cuisines (Pizza, Tacos, …);
+  uncheck one to skip it for now. Under "My restaurants", save your own places and tag each with one or more
+  cuisines; when the wheel lands, the popup lists your places for that cuisine (tap one to open it in Maps). "Cook at Home" spins your saved meals and can plan the winner for tonight.
   Filter chips above the wheel narrow it to one protein (Beef, Chicken, Pork, Turkey, Lamb, Seafood, Vegetarian)
   and/or one cuisine. The protein is guessed from the meal's name, then its ingredients (broth and stock don't count),
   or set in Edit → Main protein. Filters reset each time the app opens.
