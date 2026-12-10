@@ -311,6 +311,8 @@ a.btn {
   touch-action: pan-y; /* vertical scrolling stays native; we handle sideways swipes */
 }
 .list.meals .meal-btn:active { transform: none; }
+.name-tap { cursor: text; }
+.rename-input { position: relative; flex: 1; margin: 6px 0; font-weight: 600; }
 .footnote.center { text-align: center; margin-top: 14px; }
 .link-btn { border: none; background: none; padding: 4px; color: var(--accent); font: inherit; text-decoration: underline; }
 

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 14; // keep in step with CACHE in sw.js
+const APP_VERSION = 15; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -87,8 +87,11 @@ const sideByRef = (ref) => (String(ref).startsWith('s:')
   : mealById(ref));
 // Starter sides you haven't deleted or saved under the same name.
 function starterSides() {
-  const names = new Set(state.meals.filter(isSide).map((m) => m.name.trim().toLowerCase()));
-  return STARTER_SIDES.filter((x) => !state.hiddenSides.includes(x.id) && !names.has(x.name.toLowerCase()));
+  const mine = state.meals.filter(isSide);
+  const names = new Set(mine.map((m) => m.name.trim().toLowerCase()));
+  const saved = new Set(mine.map((m) => m.from)); // starters you saved (and maybe renamed)
+  return STARTER_SIDES.filter((x) => !state.hiddenSides.includes(x.id) && !saved.has(x.id)
+    && !names.has(x.name.toLowerCase()));
 }
 // Your saved sides, plus the starter sides.
 const allSides = () => state.meals.filter(isSide).concat(starterSides());
@@ -722,7 +725,7 @@ function mealRow(m, markMine = false) {
   return `<li class="swipe-row" data-id="${esc(m.id)}">
     <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
     <button class="meal-btn" data-id="${esc(m.id)}">
-      <strong>${esc(m.name)}${tag}</strong>
+      <strong><span class="name-tap" data-rename>${esc(m.name)}</span>${tag}</strong>
     </button>
   </li>`;
 }
@@ -881,7 +884,7 @@ function closeOpenRow() {
 
 function onSwipeDown(e) {
   const row = e.target.closest('.swipe-row');
-  if (!row || e.target.closest('[data-del]')) return;
+  if (!row || e.target.closest('[data-del], .rename-input')) return;
   // (An open row elsewhere is closed by the document-level handler below.)
   swipe = {
     row, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY,
@@ -926,6 +929,7 @@ function onListClick(e) {
   if (!b || swallowClick) return;
   if (openRow) { closeOpenRow(); return; } // tap closes an open row first
   const id = b.dataset.id;
+  if (e.target.closest('[data-rename]')) { startRename(b.closest('.swipe-row')); return; }
   if (id.startsWith('s:')) openRecipe(null, sideByRef(id), () => saveStarterSide(id));
   else openRecipe(id);
 }
@@ -946,6 +950,46 @@ document.addEventListener('pointerdown', (e) => {
     setTimeout(() => { swallowClick = false; }, 400);
   }
 });
+
+// Tap a name in the list to rename it right there. Enter or tapping away saves; Esc cancels.
+function startRename(row) {
+  const id = row.dataset.id;
+  const item = sideByRef(id);
+  if (!item) return;
+  const btn = row.querySelector('.meal-btn');
+  const input = document.createElement('input');
+  input.className = 'rename-input';
+  input.value = item.name;
+  input.setAttribute('aria-label', `Rename ${item.name}`);
+  input.enterKeyHint = 'done';
+  btn.hidden = true;
+  row.appendChild(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = (keep) => {
+    if (done) return;
+    done = true;
+    const name = input.value.trim();
+    if (keep && name && name !== item.name) renameItem(id, name);
+    else { input.remove(); btn.hidden = false; }
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
+function renameItem(id, name) {
+  if (id.startsWith('s:')) { saveStarterSide(id, name); return; } // starters become your own copy
+  mealById(id).name = name;
+  save();
+  renderMeals();
+  drawWheel();
+  const pick = $('#pickDialog');
+  if (pick.open) openPicker(pick.dataset.key, pick.dataset.screen);
+}
 
 // `draft` pre-fills a new (unsaved) meal, e.g. from an imported recipe.
 function openMealEditor(id, draft = null) {
@@ -1341,12 +1385,13 @@ $('#recipeAdd').addEventListener('click', () => {
 });
 
 // Save a starter side to My Meals (so you can edit it), and point plans at the saved copy.
-function saveStarterSide(ref) {
+function saveStarterSide(ref, rename = '') {
   const x = sideByRef(ref);
   if (!x) return;
-  const meal = { id: uid(), sideType: x.sideType };
+  const meal = { id: uid(), sideType: x.sideType, from: ref };
   for (const k of MEAL_FIELDS) meal[k] = x[k] || '';
   meal.notes = '';
+  if (rename) meal.name = rename;
   state.meals.push(meal);
   for (const refs of Object.values(state.sides)) {
     const i = refs.indexOf(ref);
