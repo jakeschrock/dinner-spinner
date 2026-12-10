@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 27; // keep in step with CACHE in sw.js
+const APP_VERSION = 28; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -983,7 +983,7 @@ const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 // grouped by cuisine and for dishes with no particular cuisine.
 function mealRow(m, showCuisine = true) {
   const c = showCuisine ? cuisineOf(m) : 'general';
-  const tag = c === 'general' ? '' : ` <span class="tag">${esc(CUISINES[c])}</span>`;
+  const tag = c === 'general' ? '' : ` <span class="tag tag-${c}">${esc(CUISINES[c])}</span>`;
   return `<li class="swipe-row" data-id="${esc(m.id)}">
     <button class="swipe-edit" data-edit tabindex="-1" aria-label="Edit ${esc(m.name)}">Edit</button>
     <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>

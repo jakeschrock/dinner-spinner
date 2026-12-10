@@ -388,6 +388,25 @@ a.btn {
   vertical-align: 2px;
 }
 
+/* Cuisine tags: each cuisine gets its own hue, tinted to suit light or dark mode. */
+.tag[class*="tag-"] {
+  color: color-mix(in srgb, var(--hue) 75%, #000);
+  background: color-mix(in srgb, var(--hue) 16%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .tag[class*="tag-"] {
+    color: color-mix(in srgb, var(--hue) 65%, #fff);
+    background: color-mix(in srgb, var(--hue) 28%, transparent);
+  }
+}
+.tag-asian { --hue: #E04848; }
+.tag-mexican { --hue: #2FA35F; }
+.tag-italian { --hue: #D94F9A; }
+.tag-indian { --hue: #E39A1F; }
+.tag-mediterranean { --hue: #1AA3A8; }
+.tag-american { --hue: #8B5FDB; }
+.tag-seafood { --hue: #3A80E0; }
+
 .wide-btn { width: 100%; margin-bottom: 8px; }
 button:disabled { opacity: .6; }
 
