@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 7; // keep in step with CACHE in sw.js
+const APP_VERSION = 8; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -573,13 +573,11 @@ const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 function renderMealList() {
   $('#mealList').innerHTML = state.meals.map((m) => {
-    const ing = lines(m.ingredients);
     const tag = m.url ? ' <span class="tag">recipe</span>' : '';
     return `<li class="swipe-row" data-id="${m.id}">
       <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
       <button class="meal-btn" data-id="${m.id}">
         <strong>${esc(m.name)}${tag}</strong>
-        <small>${ing.length ? esc(ing.join(', ')) : 'No ingredients listed'}</small>
       </button>
     </li>`;
   }).join('') || '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>';
