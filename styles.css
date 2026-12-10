@@ -407,6 +407,18 @@ a.btn {
 @media (prefers-color-scheme: dark) {
   .list li.list-head.cuisine-head { color: color-mix(in srgb, var(--hue) 65%, #fff); }
 }
+/* "Other" / "Goes with anything" gets every cuisine's color at once. */
+.list li.list-head.tag-general {
+  --rainbow: linear-gradient(90deg, #E03A3A, #F07A1A, #E8C21C, #2FA35F, #3A80E0, #8B5FDB);
+  border-bottom: 2px solid;
+  border-image: var(--rainbow) 1;
+}
+.list li.list-head.tag-general span {
+  background: var(--rainbow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 .tag-asian { --hue: #E8C21C; }
 .tag-mexican { --hue: #F07A1A; }
 .tag-italian { --hue: #E03A3A; }

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 30; // keep in step with CACHE in sw.js
+const APP_VERSION = 31; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -1029,8 +1029,8 @@ function groupedHtml(sides, keyOf, order, headOf, byCuisine = false) {
   const showCuisine = !byCuisine;
   return order.map((k) => {
     const group = sides.filter((x) => keyOf(x) === k);
-    const cls = byCuisine && k !== 'general' ? ` cuisine-head tag-${k}` : '';
-    return group.length ? `<li class="list-head${cls}">${headOf(k)}</li>${group.map((x) => mealRow(x, showCuisine)).join('')}` : '';
+    const cls = byCuisine ? ` cuisine-head tag-${k}` : '';
+    return group.length ? `<li class="list-head${cls}"><span>${headOf(k)}</span></li>${group.map((x) => mealRow(x, showCuisine)).join('')}` : '';
   }).join('');
 }
 
