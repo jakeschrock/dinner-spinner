@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 23; // keep in step with CACHE in sw.js
+const APP_VERSION = 24; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -64,7 +64,7 @@ function defaults() {
     wheelMode: 'out',  // 'out' | 'home'
     mealSort: 'az',    // My Meals order: 'az' | 'cuisine' | 'new'
     sideSort: 'az',    // Sides tab order: 'az' | 'cuisine' | 'type' | 'mine'
-    findFilters: { site: '', diet: '', method: '', time: '' },
+    findFilters: { site: '', diet: '', method: '' },
   };
 }
 
@@ -1388,12 +1388,8 @@ const FILTERS = {
     { id: 'onepot', label: 'One pot', query: 'one pot', re: /one[- ](pot|pan|skillet)/i },
     { id: 'grill', label: 'Grill', query: 'grilled', re: /grill/i },
   ],
-  time: [
-    { id: '30', label: '≤ 30 min', max: 30 },
-    { id: '60', label: '≤ 1 hour', max: 60 },
-  ],
 };
-const FILTER_GROUPS = [['site', 'Site'], ['diet', 'Diet'], ['method', 'Method'], ['time', 'Time']];
+const FILTER_GROUPS = [['site', 'Site'], ['diet', 'Diet'], ['method', 'Method']];
 
 const MEAT_RE = /\b(chicken|beef|pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|mortadella|lamb|veal|venison|turkey|duck|goose|rabbit|steaks?|brisket|short ribs?|spare ?ribs?|baby back|meatballs?|ground meat|lard|gelatine?|bone broth|anchov(y|ies)|fish|salmon|tuna|cod|halibut|trout|sardines?|mackerel|tilapia|snapper|haddock|swordfish|mahi|sea bass|branzino|shrimps?|prawns?|crab|lobsters?|scallops?|clams?|mussels?|oysters?|squid|calamari|octopus|caviar|roe|bonito|dashi|worcestershire)\b/i;
 // Meat-free versions of meaty words, removed before checking. A choice such as
@@ -1431,8 +1427,6 @@ function recipeMatches(r, words, f) {
   if (f.diet && !passesDiet(f.diet, r.ingredients)) return false;
   const method = FILTERS.method.find((m) => m.id === f.method);
   if (method && !method.re.test(method.inSteps ? `${about}\n${r.steps}` : about)) return false;
-  const time = FILTERS.time.find((t) => t.id === f.time);
-  if (time && !(facts.minutes && facts.minutes <= time.max)) return false;
   return true;
 }
 
@@ -1521,7 +1515,7 @@ async function runSearch() {
   const sites = f.site ? SEARCH_SITES.filter((x) => x.id === f.site) : SEARCH_SITES;
   findStatus(sites.length === 1 ? `Searching ${sites[0].name}…` : 'Searching your recipe sites…');
   const words = findSides ? [] : queryWords(q); // side searches match on the "side dish" tag instead
-  const per = sites.length === 1 ? 25 : f.diet || f.method || f.time ? 15 : 8;
+  const per = sites.length === 1 ? 25 : f.diet || f.method ? 15 : 8;
   let failed = 0;
   const lists = await Promise.all(sites.map((site) =>
     relayJson({ search: query, site: site.id, n: per })
@@ -1830,10 +1824,7 @@ function recipeFromPage(data) {
     image: readImage(r.image) || data.image || '',
     notes: '',
     // Used by search filters only; not saved with the meal.
-    facts: {
-      minutes: isoMinutes(r.totalTime) || (isoMinutes(r.prepTime) + isoMinutes(r.cookTime)),
-      tags,
-    },
+    facts: { tags },
   };
 }
 
