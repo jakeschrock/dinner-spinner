@@ -153,6 +153,7 @@ main { padding: 0 16px; max-width: 560px; margin: 0 auto; }
 .panel h2 { margin: 0 0 10px; font-size: 18px; }
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 #restPanel:not(.editing) .rest-edit-only { display: none; }
+#restPanel:not(.editing) h2 { margin-bottom: 0; }
 .panel p { margin: 0; }
 
 .add-row { display: flex; gap: 8px; margin-bottom: 8px; }
