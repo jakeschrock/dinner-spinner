@@ -10,6 +10,18 @@ Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved 
   - *This Week*: tap a day to pick a meal, roll a random one, or mark "Eating out".
   - *My Meals*: your meal library with ingredients (one per line) and notes.
   - *Shopping list*: combines the ingredients for the next 7 days, with check-offs and a Share button.
+  - *Find a recipe / Import from link*: paste a recipe link and the app pulls in the name, ingredients,
+    steps, time, servings and photo. Tap any meal to open a cooking view.
+
+## Recipe relay (`relay/`)
+Browsers won't let the app read other sites directly, so imports go through a tiny Cloudflare Worker
+on the free plan: https://dinner-spinner-relay.dinnerspinner.workers.dev
+It only returns a page's schema.org recipe data (the standard format recipe sites publish; no AI), and
+only answers requests from the app's own address (`ALLOWED_ORIGINS` in `relay/worker.js`).
+
+    cd relay && npm install     # first time only
+    npx wrangler dev            # run locally on :8787 (the app uses it when opened on localhost)
+    npx wrangler deploy         # publish changes
 
 ## Try it on your Mac
     python3 -m http.server 8931

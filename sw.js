@@ -1,6 +1,6 @@
 // Offline support: serve the app from cache, refresh the cache in the background.
 // Bump CACHE when you change files so phones pick up the new version.
-const CACHE = 'dinner-spinner-v1';
+const CACHE = 'dinner-spinner-v2';
 const ASSETS = [
   './',
   './index.html',

@@ -63,7 +63,18 @@
       </div>
 
       <div id="sub-library" hidden>
-        <button id="newMealBtn" class="primary wide">+ New meal</button>
+        <form id="findForm" class="find-panel">
+          <label for="findInput">Find a recipe online</label>
+          <div class="add-row">
+            <input id="findInput" type="search" placeholder="e.g. chicken enchiladas" autocomplete="off" enterkeyhint="search">
+            <button class="primary" type="submit">Search</button>
+          </div>
+          <p class="footnote">Opens a web search. When you find one you like, copy its link and tap <b>Import from link</b>.</p>
+        </form>
+        <div class="two-btns">
+          <button id="importBtn" class="secondary">🔗 Import from link</button>
+          <button id="newMealBtn" class="primary">+ New meal</button>
+        </div>
         <ul id="mealList" class="list meals"></ul>
       </div>
     </section>
@@ -97,9 +108,24 @@
       <label>Ingredients <small>(one per line)</small>
         <textarea name="ingredients" rows="6"></textarea>
       </label>
-      <label>Notes / recipe link
+      <label>Steps <small>(one per line)</small>
+        <textarea name="steps" rows="6"></textarea>
+      </label>
+      <div class="two-col">
+        <label>Total time
+          <input name="time" maxlength="30" autocomplete="off" placeholder="e.g. 45 min">
+        </label>
+        <label>Servings
+          <input name="servings" maxlength="30" autocomplete="off" placeholder="e.g. 4">
+        </label>
+      </div>
+      <label>Recipe link
+        <input name="url" type="url" autocomplete="off" placeholder="https://…">
+      </label>
+      <label>Notes
         <textarea name="notes" rows="2"></textarea>
       </label>
+      <input type="hidden" name="image">
       <div class="row">
         <button type="button" id="mealDelete" class="danger">Delete</button>
         <span class="spacer"></span>
@@ -107,6 +133,33 @@
         <button type="submit" class="primary">Save</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Import a recipe from a link -->
+  <dialog id="importDialog" class="sheet">
+    <form id="importForm">
+      <h3>Import a recipe</h3>
+      <label>Recipe link
+        <input id="importUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…">
+      </label>
+      <div class="row">
+        <button type="button" id="importPaste">📋 Paste link</button>
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary" id="importGo">Import</button>
+      </div>
+      <p id="importStatus" class="footnote" role="status"></p>
+    </form>
+  </dialog>
+
+  <!-- View a recipe -->
+  <dialog id="recipeDialog" class="sheet">
+    <div id="recipeBody"></div>
+    <div class="row sticky-row">
+      <button type="button" id="recipeEdit">Edit</button>
+      <span class="spacer"></span>
+      <button type="button" class="primary" data-close>Done</button>
+    </div>
   </dialog>
 
   <!-- Shopping list -->
