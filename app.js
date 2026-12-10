@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 11; // keep in step with CACHE in sw.js
+const APP_VERSION = 12; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -724,20 +724,37 @@ function mealRow(m) {
   </li>`;
 }
 
+// Search box above a list: every word typed must appear in the name
+// (ignores case and accents, so "creme" finds "Crème brûlée").
+const fold = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function nameFilter(input) {
+  const words = fold(input.value).split(/\s+/).filter(Boolean);
+  return (m) => words.every((w) => fold(m.name).includes(w));
+}
+const noMatch = (input) => `<li class="empty">Nothing matches “${esc(input.value.trim())}”.</li>`;
+
 function renderMealList() {
-  $('#mealList').innerHTML = mains().map(mealRow).join('')
-    || '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>';
+  const input = $('#mealFilter');
+  const all = mains();
+  const shown = all.filter(nameFilter(input));
+  $('#mealList').innerHTML = shown.map(mealRow).join('')
+    || (all.length ? noMatch(input) : '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>');
   openRow = null;
 }
 
 // Your sides first, then the built-in starter sides.
 function renderSideList() {
-  const saved = state.meals.filter(isSide);
-  const starters = starterSides();
+  const input = $('#sideFilter');
+  const match = nameFilter(input);
+  const allSaved = state.meals.filter(isSide);
+  const allStarters = starterSides();
+  const saved = allSaved.filter(match);
+  const starters = allStarters.filter(match);
   $('#sideList').innerHTML = (saved.length
     ? `<li class="list-head">Your sides</li>${saved.map(mealRow).join('')}` : '')
     + (starters.length ? `<li class="list-head">Starter sides</li>${starters.map(mealRow).join('')}` : '')
-    || '<li class="empty">No sides yet. Import a recipe or add one yourself.</li>';
+    || (allSaved.length + allStarters.length ? noMatch(input)
+      : '<li class="empty">No sides yet. Import a recipe or add one yourself.</li>');
   const n = state.hiddenSides.length;
   $('#sidesHidden').innerHTML = n
     ? `<button id="restoreSides" class="link-btn">Bring back ${n} deleted starter side${n === 1 ? '' : 's'}</button>` : '';
@@ -745,6 +762,8 @@ function renderSideList() {
 }
 
 $('#newMealBtn').addEventListener('click', () => openMealEditor(null));
+$('#mealFilter').addEventListener('input', renderMealList);
+$('#sideFilter').addEventListener('input', renderSideList);
 $('#newSideBtn').addEventListener('click', () => openMealEditor(null, { kind: 'side' }));
 $('#sidesHidden').addEventListener('click', (e) => {
   if (!e.target.closest('#restoreSides')) return;

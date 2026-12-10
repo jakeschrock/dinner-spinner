@@ -354,6 +354,7 @@ a.btn {
 
 .two-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .two-btns button { padding: 13px 8px; }
+.list-filter { margin-top: 12px; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 .tag {
