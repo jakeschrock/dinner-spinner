@@ -290,6 +290,28 @@ a.btn {
 .pick-list button.current { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .pick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
+/* Swipe-to-delete rows */
+.swipe-row { position: relative; overflow: hidden; }
+.swipe-del {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 88px;
+  border: none;
+  border-radius: 0;
+  background: #D0342C;
+  color: #fff;
+  font-weight: 600;
+}
+.swipe-del:active { transform: none; background: #B02A23; }
+.list.meals .meal-btn {
+  position: relative;
+  background: var(--bg);
+  border-radius: 0;
+  touch-action: pan-y; /* vertical scrolling stays native; we handle sideways swipes */
+}
+.list.meals .meal-btn:active { transform: none; }
+.footnote.center { text-align: center; margin-top: 14px; }
+
 .toast {
   position: fixed;
   left: 50%;
@@ -302,6 +324,19 @@ a.btn {
   font-size: 15px;
   z-index: 20;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+}
+.toast[hidden] { display: none; }
+.toast-msg { overflow: hidden; text-overflow: ellipsis; }
+.toast-action {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+  padding: 2px 4px;
 }
 
 /* ---------- Recipes ---------- */

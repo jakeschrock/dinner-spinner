@@ -24,12 +24,20 @@ function nextDays(n = 7) {
 }
 
 let toastTimer;
-function toast(msg) {
+// Optional action button, e.g. toast('Deleted', 'Undo', restoreFn).
+function toast(msg, actionLabel, onAction) {
   const t = $('#toast');
-  t.textContent = msg;
+  t.innerHTML = `<span class="toast-msg">${esc(msg)}</span>`;
+  if (actionLabel) {
+    const b = document.createElement('button');
+    b.className = 'toast-action';
+    b.textContent = actionLabel;
+    b.addEventListener('click', () => { t.hidden = true; onAction(); });
+    t.appendChild(b);
+  }
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 2000);
+  toastTimer = setTimeout(() => { t.hidden = true; }, actionLabel ? 5000 : 2000);
 }
 
 /* ================= State ================= */
@@ -575,17 +583,110 @@ function renderMealList() {
   $('#mealList').innerHTML = state.meals.map((m) => {
     const ing = lines(m.ingredients);
     const tag = m.url ? ' <span class="tag">recipe</span>' : '';
-    return `<li><button class="meal-btn" data-id="${m.id}">
-      <strong>${esc(m.name)}${tag}</strong>
-      <small>${ing.length ? esc(ing.join(', ')) : 'No ingredients listed'}</small>
-    </button></li>`;
+    return `<li class="swipe-row" data-id="${m.id}">
+      <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
+      <button class="meal-btn" data-id="${m.id}">
+        <strong>${esc(m.name)}${tag}</strong>
+        <small>${ing.length ? esc(ing.join(', ')) : 'No ingredients listed'}</small>
+      </button>
+    </li>`;
   }).join('') || '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>';
+  openRow = null;
 }
 
 $('#newMealBtn').addEventListener('click', () => openMealEditor(null));
-$('#mealList').addEventListener('click', (e) => {
+
+// Delete with a few seconds to undo (instead of an "are you sure?" pop-up).
+function deleteMeal(id) {
+  const idx = state.meals.findIndex((m) => m.id === id);
+  if (idx < 0) return;
+  const [meal] = state.meals.splice(idx, 1);
+  const planned = Object.entries(state.plan).filter(([, v]) => v === id);
+  for (const [k] of planned) delete state.plan[k];
+  save();
+  renderMeals();
+  drawWheel();
+  toast(`Deleted “${meal.name}”`, 'Undo', () => {
+    state.meals.splice(Math.min(idx, state.meals.length), 0, meal);
+    for (const [k, v] of planned) if (!state.plan[k]) state.plan[k] = v;
+    save();
+    renderMeals();
+    drawWheel();
+  });
+}
+
+/* --- Swipe left on a meal to reveal Delete --- */
+const SWIPE_W = 88;      // width of the Delete button
+let openRow = null;      // the row currently showing Delete
+let swipe = null;        // the swipe in progress
+let swallowClick = false;
+
+function setRowX(row, x, animate) {
+  const front = row.querySelector('.meal-btn');
+  front.style.transition = animate ? 'transform .22s ease' : 'none';
+  front.style.transform = x ? `translateX(${x}px)` : '';
+  row.dataset.x = x;
+}
+function closeOpenRow() {
+  if (openRow) setRowX(openRow, 0, true);
+  openRow = null;
+}
+
+const mealList = $('#mealList');
+mealList.addEventListener('pointerdown', (e) => {
+  const row = e.target.closest('.swipe-row');
+  if (!row || e.target.closest('[data-del]')) return;
+  // (An open row elsewhere is closed by the document-level handler below.)
+  swipe = {
+    row, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY,
+    base: Number(row.dataset.x) || 0, active: false,
+  };
+});
+
+mealList.addEventListener('pointermove', (e) => {
+  if (!swipe || e.pointerId !== swipe.pointerId) return;
+  const dx = e.clientX - swipe.x0;
+  const dy = e.clientY - swipe.y0;
+  if (!swipe.active) {
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) swipe.active = true;
+    else if (Math.abs(dy) > 10) { swipe = null; return; } // it's a scroll
+    else return;
+  }
+  let x = Math.min(0, swipe.base + dx);
+  if (x < -SWIPE_W) x = -SWIPE_W + (x + SWIPE_W) * 0.3; // rubber-band past the button
+  setRowX(swipe.row, x, false);
+});
+
+function endSwipe() {
+  if (!swipe) return;
+  const { row, active } = swipe;
+  swipe = null;
+  if (!active) return;
+  swallowClick = true; // a swipe shouldn't also count as a tap
+  setTimeout(() => { swallowClick = false; }, 400);
+  const open = (Number(row.dataset.x) || 0) < -SWIPE_W / 2;
+  setRowX(row, open ? -SWIPE_W : 0, true);
+  openRow = open ? row : null;
+}
+mealList.addEventListener('pointerup', endSwipe);
+mealList.addEventListener('pointercancel', endSwipe);
+
+mealList.addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) { deleteMeal(del.closest('.swipe-row').dataset.id); return; }
   const b = e.target.closest('.meal-btn');
-  if (b) openRecipe(b.dataset.id);
+  if (!b || swallowClick) return;
+  if (openRow) { closeOpenRow(); return; } // tap closes an open row first
+  openRecipe(b.dataset.id);
+});
+
+// Tapping anywhere else closes an open row, and that tap does nothing else.
+document.addEventListener('pointerdown', (e) => {
+  if (openRow && !openRow.contains(e.target)) {
+    closeOpenRow();
+    swallowClick = true;
+    setTimeout(() => { swallowClick = false; }, 400);
+  }
 });
 
 // `draft` pre-fills a new (unsaved) meal, e.g. from an imported recipe.
@@ -832,15 +933,8 @@ function recipeFromPage(data) {
 }
 
 $('#mealDelete').addEventListener('click', () => {
-  const id = $('#mealForm').dataset.id;
-  const m = mealById(id);
-  if (!m || !confirm(`Delete “${m.name}”?`)) return;
-  state.meals = state.meals.filter((x) => x.id !== id);
-  for (const k of Object.keys(state.plan)) if (state.plan[k] === id) delete state.plan[k];
-  save();
   $('#mealDialog').close();
-  renderMeals();
-  drawWheel();
+  deleteMeal($('#mealForm').dataset.id);
 });
 
 /* ================= Shopping list ================= */
