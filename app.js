@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 6; // keep in step with CACHE in sw.js
+const APP_VERSION = 7; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -86,7 +86,7 @@ function showTab(tab) {
   $$('.view').forEach((v) => { v.hidden = v.id !== `view-${tab}`; });
   $$('.tabbar button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
   if (tab === 'spin') resizeWheel();
-  if (tab === 'meals') renderMeals();
+  if (tab === 'week' || tab === 'library') renderMeals();
   window.scrollTo(0, 0);
 }
 $$('.tabbar button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -487,21 +487,10 @@ $('#restList').addEventListener('click', (e) => {
 });
 
 /* ================= Meals: week plan ================= */
-let mealsSub = 'week';
-
 function renderMeals() {
-  $$('#mealsSwitch button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sub === mealsSub));
-  $('#sub-week').hidden = mealsSub !== 'week';
-  $('#sub-library').hidden = mealsSub !== 'library';
   renderWeek();
   renderMealList();
 }
-$('#mealsSwitch').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-sub]');
-  if (!b) return;
-  mealsSub = b.dataset.sub;
-  renderMeals();
-});
 
 function dayLabel(d, i) {
   if (i === 0) return 'Today';
@@ -1002,7 +991,10 @@ function openFind(q) {
   renderFilters(); // after opening, so chips have a size to scroll to
   $('#findDialog').scrollTop = 0;
   runSearch();
-  if (!q) $('#findInput2').focus();
+  // showModal() puts the cursor in the sheet's search box, which brings the
+  // keyboard back. Only keep it there when there's nothing to search yet.
+  if (q) document.activeElement?.blur();
+  else $('#findInput2').focus();
 }
 
 $('#findForm').addEventListener('submit', (e) => {

@@ -46,45 +46,40 @@
       </div>
 
       <div id="homePanel" class="panel" hidden>
-        <p>Spinning your saved meals. Add or edit them in the <b>Meals</b> tab.</p>
+        <p>Spinning your saved meals. Add or edit them in the <b>My Meals</b> tab.</p>
       </div>
     </section>
 
-    <!-- MEALS TAB -->
-    <section id="view-meals" class="view" hidden>
-      <div class="segmented" id="mealsSwitch">
-        <button data-sub="week">This Week</button>
-        <button data-sub="library">My Meals</button>
-      </div>
+    <!-- THIS WEEK TAB -->
+    <section id="view-week" class="view" hidden>
+      <ul id="weekList" class="week"></ul>
+      <button id="shopBtn" class="secondary wide">🛒 Shopping list</button>
+    </section>
 
-      <div id="sub-week">
-        <ul id="weekList" class="week"></ul>
-        <button id="shopBtn" class="secondary wide">🛒 Shopping list</button>
-      </div>
-
-      <div id="sub-library" hidden>
-        <form id="findForm" class="find-panel">
-          <label for="findInput">Find a recipe online</label>
-          <div class="add-row">
-            <input id="findInput" type="search" placeholder="e.g. chicken enchiladas" autocomplete="off" enterkeyhint="search">
-            <button class="primary" type="submit">Search</button>
-          </div>
-          <p class="footnote">Searches Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur. Filter for vegetarian, slow cooker and more.</p>
-        </form>
-        <div class="two-btns">
-          <button id="importBtn" class="secondary">🔗 Import from link</button>
-          <button id="newMealBtn" class="primary">+ New meal</button>
+    <!-- MY MEALS TAB -->
+    <section id="view-library" class="view" hidden>
+      <form id="findForm" class="find-panel">
+        <label for="findInput">Find a recipe online</label>
+        <div class="add-row">
+          <input id="findInput" type="search" placeholder="e.g. chicken enchiladas" autocomplete="off" enterkeyhint="search">
+          <button class="primary" type="submit">Search</button>
         </div>
-        <ul id="mealList" class="list meals"></ul>
-        <p class="footnote center">Tip: swipe left on a meal to delete it.</p>
+        <p class="footnote">Searches Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur. Filter for vegetarian, slow cooker and more.</p>
+      </form>
+      <div class="two-btns">
+        <button id="importBtn" class="secondary">🔗 Import from link</button>
+        <button id="newMealBtn" class="primary">+ New meal</button>
       </div>
+      <ul id="mealList" class="list meals"></ul>
+      <p class="footnote center">Tip: swipe left on a meal to delete it.</p>
     </section>
     <p id="appVersion" class="footnote center version"></p>
   </main>
 
   <nav class="tabbar">
     <button data-tab="spin"><span class="tab-ico">🎡</span><span>Spin</span></button>
-    <button data-tab="meals"><span class="tab-ico">🍳</span><span>Meals</span></button>
+    <button data-tab="week"><span class="tab-ico">📅</span><span>This Week</span></button>
+    <button data-tab="library"><span class="tab-ico">🍳</span><span>My Meals</span></button>
   </nav>
 
   <!-- Result popup -->
