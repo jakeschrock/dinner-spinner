@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 21; // keep in step with CACHE in sw.js
+const APP_VERSION = 22; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -1599,6 +1599,16 @@ function openFind(q, opts = {}) {
   // keyboard back. Only keep it there when there's nothing to search yet.
   if (q) document.activeElement?.blur();
   else $('#findInput2').focus();
+}
+
+// Tapping into a recipe search box starts a fresh search: clear the old words.
+// Only on a tap from outside the box, so tapping to move the cursor still works
+// (and the sheet's own auto-focus on open doesn't wipe the query).
+for (const id of ['#findInput', '#findSideInput', '#findInput2']) {
+  const input = $(id);
+  input.addEventListener('pointerdown', () => {
+    if (document.activeElement !== input) input.value = '';
+  });
 }
 
 $('#findForm').addEventListener('submit', (e) => {
