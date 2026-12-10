@@ -311,8 +311,19 @@ a.btn {
   touch-action: pan-y; /* vertical scrolling stays native; we handle sideways swipes */
 }
 .list.meals .meal-btn:active { transform: none; }
-.name-tap { cursor: text; }
-.rename-input { position: relative; flex: 1; margin: 6px 0; font-weight: 600; }
+.swipe-edit {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 88px;
+  border: none;
+  border-radius: 0;
+  background: #3B7DD8;
+  color: #fff;
+  font-weight: 600;
+}
+.swipe-edit:active { transform: none; background: #2F67B5; }
+.swipe-row.renaming .meal-btn, .swipe-row.renaming .swipe-del, .swipe-row.renaming .swipe-edit { display: none; }
+.rename-input { flex: 1; margin: 6px 0; font-weight: 600; }
 .footnote.center { text-align: center; margin-top: 14px; }
 .link-btn { border: none; background: none; padding: 4px; color: var(--accent); font: inherit; text-decoration: underline; }
 
