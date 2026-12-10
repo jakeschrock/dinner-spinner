@@ -10,7 +10,7 @@ Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved 
   - *This Week*: tap a day to pick a meal, roll a random one, or mark "Eating out".
   - *My Meals*: your meal library with ingredients (one per line) and notes.
   - *Shopping list*: combines the ingredients for the next 7 days, with check-offs and a Share button.
-  - *Find a recipe*: searches Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur
+  - *Find a recipe*: searches (all, or one picked with the Site filter) Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur
     Baking inside the app. Filters (remembered between searches): Vegetarian / Vegan, Slow cooker /
     Instant Pot / Air fryer / Sheet pan / One pot / Grill, and ≤ 30 min / ≤ 1 hour. Filters are plain
     rules that read each recipe's ingredients, steps and tags (no AI). Tap a result to preview it, + to add it.

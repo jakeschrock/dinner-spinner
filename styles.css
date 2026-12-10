@@ -399,6 +399,7 @@ button:disabled { opacity: .6; }
 .find-head .add-row { margin-bottom: 10px; }
 .filters { display: flex; flex-direction: column; gap: 6px; }
 .filter-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;

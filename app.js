@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 5; // keep in step with CACHE in sw.js
+const APP_VERSION = 6; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -58,7 +58,7 @@ function defaults() {
     shopChecked: {},   // { lowercased ingredient: true }
     sound: true,
     wheelMode: 'out',  // 'out' | 'home'
-    findFilters: { diet: '', method: '', time: '' },
+    findFilters: { site: '', diet: '', method: '', time: '' },
   };
 }
 
@@ -791,6 +791,7 @@ const SEARCH_SITES = [
 
 // Filters are plain rules: they read each recipe's ingredients, steps and tags.
 const FILTERS = {
+  site: SEARCH_SITES.map((x) => ({ id: x.id, label: x.name })),
   diet: [
     { id: 'vegetarian', label: '🌱 Vegetarian' },
     { id: 'vegan', label: '🥕 Vegan' },
@@ -810,7 +811,7 @@ const FILTERS = {
     { id: '60', label: '≤ 1 hour', max: 60 },
   ],
 };
-const FILTER_GROUPS = [['diet', 'Diet'], ['method', 'Method'], ['time', 'Time']];
+const FILTER_GROUPS = [['site', 'Site'], ['diet', 'Diet'], ['method', 'Method'], ['time', 'Time']];
 
 const MEAT_RE = /\b(chicken|beef|pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|mortadella|lamb|veal|venison|turkey|duck|goose|rabbit|steaks?|brisket|short ribs?|spare ?ribs?|baby back|meatballs?|ground meat|lard|gelatine?|bone broth|anchov(y|ies)|fish|salmon|tuna|cod|halibut|trout|sardines?|mackerel|tilapia|snapper|haddock|swordfish|mahi|sea bass|branzino|shrimps?|prawns?|crab|lobsters?|scallops?|clams?|mussels?|oysters?|squid|calamari|octopus|caviar|roe|bonito|dashi|worcestershire)\b/i;
 // Meat-free versions of meaty words, removed before checking. A choice such as
@@ -868,11 +869,22 @@ let found = []; // { recipe, site } shown in the results list
 
 function renderFilters() {
   const f = state.findFilters;
+  const keep = $$('#findFilters .filter-row').map((r) => r.scrollLeft);
   $('#findFilters').innerHTML = FILTER_GROUPS.map(([group, title]) => `
     <div class="filter-row"><span class="filter-title">${title}</span>
       ${FILTERS[group].map((x) => `<button type="button" class="chip" data-group="${group}" data-id="${x.id}"
         aria-pressed="${f[group] === x.id}">${esc(x.label)}</button>`).join('')}
     </div>`).join('');
+  // Keep each row where it was scrolled, and make sure the picked chip is in view.
+  $$('#findFilters .filter-row').forEach((row, i) => {
+    row.scrollLeft = keep[i] || 0;
+    const on = $('.chip[aria-pressed="true"]', row);
+    if (!on) return;
+    const left = on.offsetLeft - 76; // just right of the row title
+    if (on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth || left < row.scrollLeft) {
+      row.scrollLeft = Math.max(0, left);
+    }
+  });
 }
 
 $('#findFilters').addEventListener('click', (e) => {
@@ -918,11 +930,13 @@ async function runSearch() {
   if (!query) { findStatus('Type what you’re in the mood for, like “chicken thighs” or “soup”.'); return; }
   if (!navigator.onLine) { findStatus('You’re offline. Try again when you have a connection.'); return; }
 
-  findStatus('Searching your recipe sites…');
+  // One site picked: ask it for more, since it fills the whole list.
+  const sites = f.site ? SEARCH_SITES.filter((x) => x.id === f.site) : SEARCH_SITES;
+  findStatus(sites.length === 1 ? `Searching ${sites[0].name}…` : 'Searching your recipe sites…');
   const words = queryWords(q);
-  const per = f.diet || f.method || f.time ? 15 : 8;
+  const per = sites.length === 1 ? 25 : f.diet || f.method || f.time ? 15 : 8;
   let failed = 0;
-  const lists = await Promise.all(SEARCH_SITES.map((site) =>
+  const lists = await Promise.all(sites.map((site) =>
     relayJson({ search: query, site: site.id, n: per })
       .then((d) => d.results.map((r) => ({ ...r, site })))
       .catch(() => { failed++; return []; })));
@@ -940,7 +954,7 @@ async function runSearch() {
       queue.push(c);
     }
   }
-  if (failed === SEARCH_SITES.length) { findStatus('Couldn’t reach the recipe service. Check your connection and try again.'); return; }
+  if (failed === sites.length) { findStatus('Couldn’t reach the recipe service. Check your connection and try again.'); return; }
   if (!queue.length) { findStatus('No recipes found. Try different words or fewer filters.'); return; }
 
   const MAX_SHOWN = 30;
@@ -984,8 +998,8 @@ function addFoundRecipe(i) {
 
 function openFind(q) {
   $('#findInput2').value = q;
-  renderFilters();
   $('#findDialog').showModal();
+  renderFilters(); // after opening, so chips have a size to scroll to
   $('#findDialog').scrollTop = 0;
   runSearch();
   if (!q) $('#findInput2').focus();

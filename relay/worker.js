@@ -206,14 +206,24 @@ function wordpress(base) {
   };
 }
 
-// Sites whose search page lists results as plain links.
-function searchPage(searchUrl, base, linkRe) {
+// Sites whose search page lists results as plain links. searchUrl(q, page):
+// sites with short pages are read a few pages deep when more results are wanted.
+function searchPage(searchUrl, base, linkRe, maxPages = 1) {
   return async (q, n) => {
-    const res = await fetchPage(searchUrl(encodeURIComponent(q)), 1800);
-    if (!res.ok) throw new Error(`status ${res.status}`);
-    const html = await res.text();
-    const list = [...html.matchAll(linkRe)].map((m) => ({ url: base + m[1], title: titleFromSlug(m[1]) }));
-    return unique(list).slice(0, n);
+    let list = [];
+    for (let page = 1; page <= maxPages && list.length < n; page++) {
+      const res = await fetchPage(searchUrl(encodeURIComponent(q), page), 1800);
+      if (!res.ok) {
+        if (page === 1) throw new Error(`status ${res.status}`);
+        break;
+      }
+      const html = await res.text();
+      const before = list.length;
+      list = unique(list.concat(
+        [...html.matchAll(linkRe)].map((m) => ({ url: base + m[1], title: titleFromSlug(m[1]) }))));
+      if (list.length === before) break; // no new results: last page
+    }
+    return list.slice(0, n);
   };
 }
 
@@ -246,9 +256,10 @@ const SITES = {
   smittenkitchen: wordpress('https://smittenkitchen.com'),
   recipetineats: wordpress('https://www.recipetineats.com'),
   bonappetit: searchPage(
-    (q) => `https://www.bonappetit.com/search?q=${q}`,
+    (q, page) => `https://www.bonappetit.com/search?q=${q}&page=${page}`,
     'https://www.bonappetit.com',
-    /href="(\/recipe\/[a-z0-9-]+)"/g),
+    /href="(\/recipe\/[a-z0-9-]+)"/g,
+    3), // 10 results a page
   nytcooking: searchPage(
     (q) => `https://cooking.nytimes.com/search?q=${q}`,
     'https://cooking.nytimes.com',
