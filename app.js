@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 29; // keep in step with CACHE in sw.js
+const APP_VERSION = 30; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -1013,7 +1013,7 @@ function renderMealList() {
   const match = nameFilter(input);
   const shown = sort === 'new' ? all.filter(match).reverse() : all.filter(match).sort(byName);
   const html = sort === 'cuisine'
-    ? groupedHtml(shown, cuisineOf, Object.keys(CUISINES), (k) => (k === 'general' ? 'Other' : CUISINES[k]), false)
+    ? groupedHtml(shown, cuisineOf, Object.keys(CUISINES), (k) => (k === 'general' ? 'Other' : CUISINES[k]), true)
     : shown.map((m) => mealRow(m)).join('');
   $('#mealList').innerHTML = html
     || (all.length ? noMatch(input) : '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>');
@@ -1023,10 +1023,14 @@ function renderMealList() {
 // The Sides tab list, sorted A–Z, grouped by cuisine or type, or yours first.
 const SIDE_TYPE_HEADS = { starch: 'Starches', veg: 'Veggies', salad: 'Salads', bread: 'Breads' };
 
-function groupedHtml(sides, keyOf, order, headOf, showCuisine = true) {
+// byCuisine: the groups are cuisines, so headings take their cuisine's tag
+// color and rows skip the (repeated) cuisine tag.
+function groupedHtml(sides, keyOf, order, headOf, byCuisine = false) {
+  const showCuisine = !byCuisine;
   return order.map((k) => {
     const group = sides.filter((x) => keyOf(x) === k);
-    return group.length ? `<li class="list-head">${headOf(k)}</li>${group.map((x) => mealRow(x, showCuisine)).join('')}` : '';
+    const cls = byCuisine && k !== 'general' ? ` cuisine-head tag-${k}` : '';
+    return group.length ? `<li class="list-head${cls}">${headOf(k)}</li>${group.map((x) => mealRow(x, showCuisine)).join('')}` : '';
   }).join('');
 }
 
@@ -1044,7 +1048,7 @@ function renderSideList() {
       (k) => (k === 'mine' ? 'Your sides' : 'Starter sides'));
   } else if (sort === 'cuisine') {
     html = groupedHtml(shown, cuisineOf, Object.keys(CUISINES),
-      (k) => (k === 'general' ? 'Goes with anything' : CUISINES[k]), false);
+      (k) => (k === 'general' ? 'Goes with anything' : CUISINES[k]), true);
   } else if (sort === 'type') {
     html = groupedHtml(shown, sideTypeOf, Object.keys(SIDE_TYPES),
       (k) => `${SIDE_TYPES[k].icon} ${SIDE_TYPE_HEADS[k]}`);

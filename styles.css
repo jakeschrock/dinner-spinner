@@ -399,6 +399,14 @@ a.btn {
     background: color-mix(in srgb, var(--hue) 28%, transparent);
   }
 }
+/* Cuisine headings in the by-cuisine lists use the same hues. */
+.list li.list-head.cuisine-head {
+  color: color-mix(in srgb, var(--hue) 75%, #000);
+  border-bottom: 2px solid var(--hue);
+}
+@media (prefers-color-scheme: dark) {
+  .list li.list-head.cuisine-head { color: color-mix(in srgb, var(--hue) 65%, #fff); }
+}
 .tag-asian { --hue: #E8C21C; }
 .tag-mexican { --hue: #F07A1A; }
 .tag-italian { --hue: #E03A3A; }
