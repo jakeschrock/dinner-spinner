@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 22; // keep in step with CACHE in sw.js
+const APP_VERSION = 23; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -1595,16 +1595,13 @@ function openFind(q, opts = {}) {
   renderFilters(); // after opening, so chips have a size to scroll to
   $('#findDialog').scrollTop = 0;
   runSearch();
-  // showModal() puts the cursor in the sheet's search box, which brings the
-  // keyboard back. Only keep it there when there's nothing to search yet.
-  if (q) document.activeElement?.blur();
-  else $('#findInput2').focus();
+  document.activeElement?.blur(); // don't let showModal() bring the keyboard back
 }
 
 // Tapping into a recipe search box starts a fresh search: clear the old words.
 // Only on a tap from outside the box, so tapping to move the cursor still works
-// (and the sheet's own auto-focus on open doesn't wipe the query).
-for (const id of ['#findInput', '#findSideInput', '#findInput2']) {
+// (and the sheet opening doesn't wipe the query).
+for (const id of ['#findInput', '#findSideInput']) {
   const input = $(id);
   input.addEventListener('pointerdown', () => {
     if (document.activeElement !== input) input.value = '';
@@ -1613,23 +1610,16 @@ for (const id of ['#findInput', '#findSideInput', '#findInput2']) {
 
 $('#findForm').addEventListener('submit', (e) => {
   e.preventDefault();
+  const q = $('#findInput').value.trim();
+  if (!q) { $('#findInput').focus(); return; } // nothing to search yet
   $('#findInput').blur();
-  openFind($('#findInput').value.trim());
+  openFind(q);
 });
 
 $('#findSideForm').addEventListener('submit', (e) => {
   e.preventDefault();
   $('#findSideInput').blur();
   openFind($('#findSideInput').value.trim(), { sides: true });
-});
-
-$('#findForm2').addEventListener('submit', (e) => {
-  e.preventDefault();
-  $('#findInput2').blur();
-  const q = $('#findInput2').value.trim();
-  if (findSides) $('#findInput2').value = sideQuery(q); // still looking for a side
-  else $('#findInput').value = q;
-  runSearch();
 });
 
 $('#findDialog').addEventListener('close', () => {

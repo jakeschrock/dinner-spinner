@@ -249,13 +249,10 @@
 
   <!-- Search favorite recipe sites -->
   <dialog id="findDialog" class="sheet find-sheet">
-    <form id="findForm2" class="find-head">
-      <div class="add-row">
-        <input id="findInput2" type="search" placeholder="e.g. chicken thighs" autocomplete="off" enterkeyhint="search">
-        <button class="primary" type="submit">Search</button>
-      </div>
+    <div class="find-head">
+      <input id="findInput2" type="hidden">
       <div id="findFilters" class="filters"></div>
-    </form>
+    </div>
     <p id="findStatus" class="footnote" role="status"></p>
     <ul id="findResults" class="list results"></ul>
     <p class="footnote">Diet and method filters read each recipe's ingredients and steps, so give it a glance before you cook.
