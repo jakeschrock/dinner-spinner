@@ -71,6 +71,23 @@
       </div>
       <ul id="mealList" class="list meals"></ul>
     </section>
+
+    <!-- SIDES TAB -->
+    <section id="view-sides" class="view" hidden>
+      <form id="findSideForm" class="find-panel">
+        <label for="findSideInput">Find a side online</label>
+        <div class="add-row">
+          <input id="findSideInput" type="search" autocomplete="off" enterkeyhint="search">
+          <button class="primary" type="submit">Search</button>
+        </div>
+      </form>
+      <div class="two-btns">
+        <button id="newSideBtn" class="primary">+ New side</button>
+        <button id="importSideBtn" class="secondary">🔗 Import from link</button>
+      </div>
+      <ul id="sideList" class="list meals"></ul>
+      <p id="sidesHidden" class="footnote center"></p>
+    </section>
     <p id="appVersion" class="footnote center version"></p>
   </main>
 
@@ -78,6 +95,7 @@
     <button data-tab="spin"><span class="tab-ico">🎡</span><span>Spin</span></button>
     <button data-tab="week"><span class="tab-ico">📅</span><span>This Week</span></button>
     <button data-tab="library"><span class="tab-ico">🍳</span><span>My Meals</span></button>
+    <button data-tab="sides"><span class="tab-ico">🥗</span><span>Sides</span></button>
   </nav>
 
   <!-- Result popup -->

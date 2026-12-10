@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 10; // keep in step with CACHE in sw.js
+const APP_VERSION = 11; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -57,6 +57,7 @@ function defaults() {
     plan: {},          // { 'YYYY-MM-DD': mealId | '__out' }
     sides: {},         // { 'YYYY-MM-DD': [sideRef] } sides for that day's main
     pairs: {},         // { mainId: { sideRef: times paired } } to suggest them again
+    hiddenSides: [],   // starter side ids ("s:...") deleted from the Sides tab
     shopChecked: {},   // { lowercased ingredient: true }
     sound: true,
     wheelMode: 'out',  // 'out' | 'home'
@@ -82,12 +83,13 @@ const mains = () => state.meals.filter((m) => !isSide(m));
 const sideByRef = (ref) => (String(ref).startsWith('s:')
   ? STARTER_SIDES.find((x) => x.id === ref)
   : mealById(ref));
-// Your saved sides, plus starter sides you haven't saved under the same name.
-function allSides() {
-  const saved = state.meals.filter(isSide);
-  const names = new Set(saved.map((m) => m.name.trim().toLowerCase()));
-  return saved.concat(STARTER_SIDES.filter((x) => !names.has(x.name.toLowerCase())));
+// Starter sides you haven't deleted or saved under the same name.
+function starterSides() {
+  const names = new Set(state.meals.filter(isSide).map((m) => m.name.trim().toLowerCase()));
+  return STARTER_SIDES.filter((x) => !state.hiddenSides.includes(x.id) && !names.has(x.name.toLowerCase()));
 }
+// Your saved sides, plus the starter sides.
+const allSides = () => state.meals.filter(isSide).concat(starterSides());
 const daySides = (key) => (state.sides[key] || []).map(sideByRef).filter(Boolean);
 
 // Drop plan entries for days that have passed.
@@ -103,7 +105,7 @@ function showTab(tab) {
   $$('.view').forEach((v) => { v.hidden = v.id !== `view-${tab}`; });
   $$('.tabbar button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
   if (tab === 'spin') resizeWheel();
-  if (tab === 'week' || tab === 'library') renderMeals();
+  if (tab === 'week' || tab === 'library' || tab === 'sides') renderMeals();
   window.scrollTo(0, 0);
 }
 $$('.tabbar button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -508,6 +510,7 @@ $('#restList').addEventListener('click', (e) => {
 function renderMeals() {
   renderWeek();
   renderMealList();
+  renderSideList();
 }
 
 function dayLabel(d, i) {
@@ -644,7 +647,7 @@ function setMain(key, mainId) {
   delete state.sides[key];
   state.plan[key] = mainId;
   const usual = Object.entries(state.pairs[mainId] || {})
-    .filter(([ref]) => sideByRef(ref))
+    .filter(([ref]) => sideByRef(ref) && !state.hiddenSides.includes(ref))
     .sort((a, b) => b[1] - a[1])[0];
   save();
   if (usual) toggleSide(key, usual[0]);
@@ -711,24 +714,65 @@ $('#pickBody').addEventListener('click', (e) => {
 const MEAL_FIELDS = ['name', 'kind', 'cuisine', 'ingredients', 'steps', 'time', 'servings', 'url', 'notes', 'image'];
 const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
+function mealRow(m) {
+  const tag = m.url ? ' <span class="tag">recipe</span>' : '';
+  return `<li class="swipe-row" data-id="${esc(m.id)}">
+    <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
+    <button class="meal-btn" data-id="${esc(m.id)}">
+      <strong>${esc(m.name)}${tag}</strong>
+    </button>
+  </li>`;
+}
+
 function renderMealList() {
-  const row = (m) => {
-    const tag = m.url ? ' <span class="tag">recipe</span>' : '';
-    return `<li class="swipe-row" data-id="${m.id}">
-      <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
-      <button class="meal-btn" data-id="${m.id}">
-        <strong>${esc(m.name)}${tag}</strong>
-      </button>
-    </li>`;
-  };
-  const sides = state.meals.filter(isSide);
-  $('#mealList').innerHTML = (mains().map(row).join('')
-    + (sides.length ? `<li class="list-head">Sides</li>${sides.map(row).join('')}` : ''))
+  $('#mealList').innerHTML = mains().map(mealRow).join('')
     || '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>';
   openRow = null;
 }
 
+// Your sides first, then the built-in starter sides.
+function renderSideList() {
+  const saved = state.meals.filter(isSide);
+  const starters = starterSides();
+  $('#sideList').innerHTML = (saved.length
+    ? `<li class="list-head">Your sides</li>${saved.map(mealRow).join('')}` : '')
+    + (starters.length ? `<li class="list-head">Starter sides</li>${starters.map(mealRow).join('')}` : '')
+    || '<li class="empty">No sides yet. Import a recipe or add one yourself.</li>';
+  const n = state.hiddenSides.length;
+  $('#sidesHidden').innerHTML = n
+    ? `<button id="restoreSides" class="link-btn">Bring back ${n} deleted starter side${n === 1 ? '' : 's'}</button>` : '';
+  openRow = null;
+}
+
 $('#newMealBtn').addEventListener('click', () => openMealEditor(null));
+$('#newSideBtn').addEventListener('click', () => openMealEditor(null, { kind: 'side' }));
+$('#sidesHidden').addEventListener('click', (e) => {
+  if (!e.target.closest('#restoreSides')) return;
+  state.hiddenSides = [];
+  save();
+  renderMeals();
+  toast('Starter sides are back');
+});
+
+// Delete a starter side: it's built in, so hide it (with undo).
+function hideStarterSide(ref) {
+  const side = sideByRef(ref);
+  if (!side || state.hiddenSides.includes(ref)) return;
+  const oldSides = JSON.parse(JSON.stringify(state.sides));
+  state.hiddenSides.push(ref);
+  for (const [k, refs] of Object.entries(state.sides)) {
+    state.sides[k] = refs.filter((r) => r !== ref);
+    if (!state.sides[k].length) delete state.sides[k];
+  }
+  save();
+  renderMeals();
+  toast(`Deleted “${side.name}”`, 'Undo', () => {
+    state.hiddenSides = state.hiddenSides.filter((r) => r !== ref);
+    state.sides = oldSides;
+    save();
+    renderMeals();
+  });
+}
 
 // Delete with a few seconds to undo (instead of an "are you sure?" pop-up).
 function deleteMeal(id) {
@@ -772,8 +816,7 @@ function closeOpenRow() {
   openRow = null;
 }
 
-const mealList = $('#mealList');
-mealList.addEventListener('pointerdown', (e) => {
+function onSwipeDown(e) {
   const row = e.target.closest('.swipe-row');
   if (!row || e.target.closest('[data-del]')) return;
   // (An open row elsewhere is closed by the document-level handler below.)
@@ -781,9 +824,9 @@ mealList.addEventListener('pointerdown', (e) => {
     row, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY,
     base: Number(row.dataset.x) || 0, active: false,
   };
-});
+}
 
-mealList.addEventListener('pointermove', (e) => {
+function onSwipeMove(e) {
   if (!swipe || e.pointerId !== swipe.pointerId) return;
   const dx = e.clientX - swipe.x0;
   const dy = e.clientY - swipe.y0;
@@ -795,7 +838,7 @@ mealList.addEventListener('pointermove', (e) => {
   let x = Math.min(0, swipe.base + dx);
   if (x < -SWIPE_W) x = -SWIPE_W + (x + SWIPE_W) * 0.3; // rubber-band past the button
   setRowX(swipe.row, x, false);
-});
+}
 
 function endSwipe() {
   if (!swipe) return;
@@ -808,17 +851,29 @@ function endSwipe() {
   setRowX(row, open ? -SWIPE_W : 0, true);
   openRow = open ? row : null;
 }
-mealList.addEventListener('pointerup', endSwipe);
-mealList.addEventListener('pointercancel', endSwipe);
-
-mealList.addEventListener('click', (e) => {
+function onListClick(e) {
   const del = e.target.closest('[data-del]');
-  if (del) { deleteMeal(del.closest('.swipe-row').dataset.id); return; }
+  if (del) {
+    const id = del.closest('.swipe-row').dataset.id;
+    if (id.startsWith('s:')) hideStarterSide(id);
+    else deleteMeal(id);
+    return;
+  }
   const b = e.target.closest('.meal-btn');
   if (!b || swallowClick) return;
   if (openRow) { closeOpenRow(); return; } // tap closes an open row first
-  openRecipe(b.dataset.id);
-});
+  const id = b.dataset.id;
+  if (id.startsWith('s:')) openRecipe(null, sideByRef(id), () => saveStarterSide(id));
+  else openRecipe(id);
+}
+
+for (const list of [$('#mealList'), $('#sideList')]) {
+  list.addEventListener('pointerdown', onSwipeDown);
+  list.addEventListener('pointermove', onSwipeMove);
+  list.addEventListener('pointerup', endSwipe);
+  list.addEventListener('pointercancel', endSwipe);
+  list.addEventListener('click', onListClick);
+}
 
 // Tapping anywhere else closes an open row, and that tap does nothing else.
 document.addEventListener('pointerdown', (e) => {
@@ -835,7 +890,9 @@ function openMealEditor(id, draft = null) {
   const form = $('#mealForm');
   form.reset();
   form.dataset.id = id || '';
-  $('#mealTitle').textContent = id ? 'Edit meal' : draft ? 'Check & save recipe' : 'New meal';
+  const side = isSide(m);
+  $('#mealTitle').textContent = id ? (side ? 'Edit side' : 'Edit meal')
+    : draft && draft.name ? 'Check & save recipe' : side ? 'New side' : 'New meal';
   for (const f of MEAL_FIELDS) form.elements[f].value = (m && m[f]) || '';
   updateAutoCuisine();
   $('#mealDelete').hidden = !id;
@@ -866,7 +923,7 @@ $('#mealForm').addEventListener('submit', (e) => {
   else {
     id = uid();
     state.meals.push({ id, ...data });
-    toast('Meal saved');
+    toast(isSide(data) ? 'Side saved' : 'Meal saved');
   }
   save();
   $('#mealDialog').close();
@@ -920,6 +977,7 @@ function openRecipe(id, preview = null, onAdd = null) {
   $('#recipeEdit').hidden = !!preview;
   recipeOnAdd = onAdd;
   $('#recipeAdd').hidden = !onAdd;
+  $('#recipeAdd').textContent = isSide(m) ? '+ Add to my sides' : '+ Add to My Meals';
   $('#recipeDone').textContent = preview ? 'Close' : 'Done';
   $('#recipeDone').classList.toggle('primary', !preview);
   $('#recipeDialog').showModal();
@@ -1160,8 +1218,12 @@ function addFoundRecipe(i) {
   toast(`Added ${meal.name}`);
 }
 
+// Side searches ask the sites for side dishes.
+const sideQuery = (q) => (!q || /\bsides?\b/i.test(q) ? q || 'side dish' : `${q} side dish`);
+
 function openFind(q, opts = {}) {
   findSides = !!opts.sides;
+  if (findSides) q = sideQuery(q);
   $('#findInput2').value = q;
   $('#findDialog').showModal();
   renderFilters(); // after opening, so chips have a size to scroll to
@@ -1179,11 +1241,18 @@ $('#findForm').addEventListener('submit', (e) => {
   openFind($('#findInput').value.trim());
 });
 
+$('#findSideForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  $('#findSideInput').blur();
+  openFind($('#findSideInput').value.trim(), { sides: true });
+});
+
 $('#findForm2').addEventListener('submit', (e) => {
   e.preventDefault();
   $('#findInput2').blur();
-  $('#findInput').value = $('#findInput2').value.trim();
-  findSides = false;
+  const q = $('#findInput2').value.trim();
+  if (findSides) $('#findInput2').value = sideQuery(q); // still looking for a side
+  else $('#findInput').value = q;
   runSearch();
 });
 
@@ -1227,7 +1296,7 @@ function saveStarterSide(ref) {
   renderMeals();
   const pick = $('#pickDialog');
   if (pick.open) openPicker(pick.dataset.key, pick.dataset.screen);
-  toast(`Saved ${meal.name} to My Meals`);
+  toast(`Saved ${meal.name} to your sides`);
 }
 
 // "https://site.com/recipe/123/worlds-best-lasagna/" -> "Worlds Best Lasagna"
@@ -1241,12 +1310,18 @@ function nameFromUrl(url) {
 
 const firstUrl = (text) => ((text || '').match(/https?:\/\/[^\s"'<>]+/i) || [])[0] || '';
 
-$('#importBtn').addEventListener('click', () => {
+let importAsSide = false; // importing from the Sides tab
+function openImport(asSide) {
+  importAsSide = asSide;
   $('#importForm').reset();
   $('#importStatus').textContent = '';
   setImportBusy(false);
   $('#importDialog').showModal();
-});
+}
+$('#importBtn').addEventListener('click', () => openImport(false));
+$('#importSideBtn').addEventListener('click', () => openImport(true));
+// A draft meal from an import, marked as a side when importing from the Sides tab.
+const importDraft = (d) => (importAsSide ? { ...d, kind: 'side' } : d);
 
 $('#importPaste').addEventListener('click', async () => {
   try {
@@ -1279,7 +1354,7 @@ $('#importForm').addEventListener('submit', async (e) => {
     if (data.blocked) {
       // Some sites refuse automated requests. Start the meal with what we know.
       $('#importDialog').close();
-      openMealEditor(null, { name: nameFromUrl(url), url });
+      openMealEditor(null, importDraft({ name: nameFromUrl(url), url }));
       toast('That site blocks importing. Add the ingredients by hand.');
       return;
     }
@@ -1287,10 +1362,10 @@ $('#importForm').addEventListener('submit', async (e) => {
     const recipe = recipeFromPage(data);
     $('#importDialog').close();
     if (recipe) {
-      openMealEditor(null, recipe);
+      openMealEditor(null, importDraft(recipe));
     } else {
       // No structured recipe on the page: start a meal with what we know.
-      openMealEditor(null, { name: cleanText(data.title), url: data.url, image: data.image || '' });
+      openMealEditor(null, importDraft({ name: cleanText(data.title), url: data.url, image: data.image || '' }));
       toast('No recipe data on that page. Fill it in by hand.');
     }
   } catch (err) {

@@ -12,9 +12,8 @@ Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved 
     Sides you've paired with that main before come first (⭐) and the favorite is added automatically next time.
     Then sides from the same cuisine (guessed from the meal's name and ingredients, or set in Edit → Cuisine),
     and it balances the plate: a veggie or salad when the main already has rice/pasta/potatoes, a starch when it doesn't.
-    Mixed-cuisine picks go under "Other sides". About 35 starter sides are built in; tap 📖 on one to save it to My Meals.
-  - *My Meals*: your meal library with ingredients (one per line) and notes. Set Type → Side dish to make a meal a side
-    (sides are left off the wheel and Surprise me).
+    Mixed-cuisine picks go under "Other sides". About 35 starter sides are built in; tap 📖 on one to save it to your sides.
+  - *My Meals*: your main-course library with ingredients (one per line) and notes.
   - *Shopping list*: combines the ingredients (mains and sides) for the next 7 days, with check-offs and a Share button.
   - *Find a recipe*: searches (all, or one picked with the Site filter) Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur
     Baking inside the app. Filters (remembered between searches): Vegetarian / Vegan, Slow cooker /
@@ -23,6 +22,9 @@ Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved 
     Milk Street and Serious Eats can't be searched (see below), so the sheet links to their own search.
   - *Import from link*: paste a recipe link and the app pulls in the name, ingredients,
     steps, time, servings and photo. Tap any meal to open a cooking view.
+- **Sides tab**: every side in one list: yours first, then the built-in starter sides. Add one with + New side,
+  Import from link, or Find a side online (searches tagged side dishes). Swipe left to delete; deleting a starter side
+  hides it, and a link at the bottom brings hidden ones back. Sides are left off the wheel and Surprise me.
 
 ## Recipe relay (`relay/`)
 Browsers won't let the app read other sites directly, so imports go through a tiny Cloudflare Worker
