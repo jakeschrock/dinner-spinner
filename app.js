@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 31; // keep in step with CACHE in sw.js
+const APP_VERSION = 32; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -77,7 +77,11 @@ function load() {
 }
 
 const state = load();
-const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+let afterSave = () => {}; // household sync hooks in here (see Household sync below)
+const save = () => {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  afterSave();
+};
 const mealById = (id) => state.meals.find((m) => m.id === id);
 
 /* Sides: a meal with kind 'side', or a starter side (id "s:...", see sides.js). */
@@ -1915,11 +1919,259 @@ document.addEventListener('click', (e) => {
   if (c) c.closest('dialog').close();
 });
 
+/* ================= Household sync =================
+ * Phones in a household share meals, sides, places, the week's plan, pairings and shopping
+ * check-offs through the relay (one Durable Object per household code; see relay/worker.js).
+ * Sound, sort order, wheel mode and filters stay on each phone.
+ *
+ * The shared data is flattened to { "meals|<id>": JSON text, "plan|<date>": ..., ... }.
+ * `base` is the last copy the server sent. Anything that differs from it was changed on this
+ * phone, so only those keys are sent; everything else takes the server's latest value.
+ */
+const SYNC_KEY = 'dinnerSpinner.sync';
+const SYNC_LISTS = ['restaurants', 'places', 'meals'];   // arrays of { id, ... }
+const SYNC_MAPS = ['plan', 'sides', 'shopChecked'];       // { key: value }
+const SYNC_POLL_MS = 20000;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no 0/O or 1/I
+
+let sync = (() => {
+  try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || null; } catch (e) { return null; }
+})(); // { code, rev, base, at } or null
+const saveSync = () => (sync ? localStorage.setItem(SYNC_KEY, JSON.stringify(sync)) : localStorage.removeItem(SYNC_KEY));
+
+function flatten(s) {
+  const out = {};
+  for (const c of SYNC_LISTS) for (const x of s[c] || []) out[`${c}|${x.id}`] = JSON.stringify(x);
+  for (const c of SYNC_MAPS) for (const [k, v] of Object.entries(s[c] || {})) out[`${c}|${k}`] = JSON.stringify(v);
+  for (const [m, o] of Object.entries(s.pairs || {})) {
+    for (const [r, n] of Object.entries(o)) out[`pairs|${m}|${r}`] = JSON.stringify(n);
+  }
+  for (const r of s.hiddenSides || []) out[`hiddenSides|${r}`] = 'true';
+  return out;
+}
+
+// Keys whose value differs between two flat maps: { key: new value, or null if removed }.
+function flatDiff(from, to) {
+  const out = {};
+  for (const k of Object.keys(to)) if (to[k] !== from[k]) out[k] = to[k];
+  for (const k of Object.keys(from)) if (!(k in to)) out[k] = null;
+  return out;
+}
+function applyDiff(flat, diff) {
+  const out = { ...flat };
+  for (const [k, v] of Object.entries(diff)) { if (v === null) delete out[k]; else out[k] = v; }
+  return out;
+}
+
+// Write a flat map back into state, keeping this phone's order for lists.
+function unflattenInto(flat) {
+  const lists = Object.fromEntries(SYNC_LISTS.map((c) => [c, new Map()]));
+  const maps = Object.fromEntries(SYNC_MAPS.map((c) => [c, {}]));
+  const pairs = {};
+  const hidden = [];
+  for (const [key, v] of Object.entries(flat)) {
+    const bar = key.indexOf('|');
+    const c = key.slice(0, bar);
+    const rest = key.slice(bar + 1);
+    let val;
+    try { val = JSON.parse(v); } catch (e) { continue; }
+    if (lists[c]) lists[c].set(rest, val);
+    else if (maps[c]) maps[c][rest] = val;
+    else if (c === 'pairs') {
+      const [m, r] = rest.split('|');
+      (pairs[m] = pairs[m] || {})[r] = val;
+    } else if (c === 'hiddenSides') hidden.push(rest);
+  }
+  for (const c of SYNC_LISTS) {
+    const incoming = lists[c];
+    const kept = state[c].filter((x) => incoming.has(x.id)).map((x) => {
+      const nv = incoming.get(x.id);
+      incoming.delete(x.id);
+      if (JSON.stringify(x) === JSON.stringify(nv)) return x;
+      for (const k of Object.keys(x)) delete x[k];
+      return Object.assign(x, nv); // same object, so anything holding it sees the update
+    });
+    state[c].splice(0, state[c].length, ...kept, ...incoming.values());
+  }
+  for (const c of SYNC_MAPS) {
+    for (const k of Object.keys(state[c])) delete state[c][k];
+    Object.assign(state[c], maps[c]);
+  }
+  state.pairs = pairs;
+  state.hiddenSides = hidden;
+}
+
+// Don't change data under an open editor or a spinning wheel; try again when it's done.
+// The shopping list is fine: it's redrawn after a sync.
+const syncBusy = () => spinning || $$('dialog[open]').some((d) => d.id !== 'shopDialog' && d.id !== 'houseDialog');
+
+function refreshViews() {
+  renderRestaurants();
+  renderMode();
+  const tab = $('.tabbar button[aria-selected="true"]')?.dataset.tab;
+  if (tab && tab !== 'spin') renderMeals();
+  if ($('#shopDialog').open) renderShop();
+}
+
+let syncing = false;
+let syncAgain = false;
+let syncTimer;
+let syncError = '';
+
+async function syncCall(method, body) {
+  const q = new URLSearchParams({ h: sync.code, since: String(sync.rev || 0) });
+  const res = await fetch(`${RELAY_URL}/sync?${q}`, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Sync failed');
+  return data;
+}
+
+async function syncNow() {
+  if (!sync || !navigator.onLine) return;
+  if (syncing) { syncAgain = true; return; }
+  if (syncBusy()) { scheduleSync(3000); return; }
+  syncing = true;
+  try {
+    const sent = flatten(state);
+    // Only send kinds of data this version knows, so an older app never erases a newer one's.
+    const known = new Set([...SYNC_LISTS, ...SYNC_MAPS, 'pairs', 'hiddenSides']);
+    const changes = Object.fromEntries(Object.entries(flatDiff(sync.base, sent))
+      .filter(([k]) => known.has(k.slice(0, k.indexOf('|')))));
+    const data = Object.keys(changes).length
+      ? await syncCall('POST', { changes })
+      : await syncCall('GET');
+    syncError = '';
+    sync.at = Date.now();
+    if (data.items) {
+      // Keep anything changed on this phone while the request was out; it goes up next time.
+      const during = flatDiff(sent, flatten(state));
+      const before = JSON.stringify(sent);
+      const next = applyDiff(data.items, during);
+      sync.base = data.items;
+      sync.rev = data.rev;
+      unflattenInto(next);
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      if (Object.keys(during).length) syncAgain = true;
+      if (JSON.stringify(flatten(state)) !== before) refreshViews();
+    }
+    saveSync();
+  } catch (err) {
+    syncError = navigator.onLine ? err.message : '';
+  } finally {
+    syncing = false;
+    renderHouse();
+    if (syncAgain) { syncAgain = false; scheduleSync(500); }
+  }
+}
+
+function scheduleSync(ms = 1500) {
+  if (!sync) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, ms);
+}
+
+afterSave = () => scheduleSync();
+setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, SYNC_POLL_MS);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+window.addEventListener('online', () => syncNow());
+$$('dialog').forEach((d) => d.addEventListener('close', () => scheduleSync(300)));
+
+/* --- Household sheet --- */
+const prettyCode = (c) => c.replace(/(.{4})(?=.)/g, '$1-');
+function newCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return [...bytes].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+}
+function ago(t) {
+  if (!t) return 'not yet';
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  return new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
+function renderHouse() {
+  $('#houseBtn').classList.toggle('on', !!sync);
+  if (!$('#houseDialog').open) return;
+  $('#houseOff').hidden = !!sync;
+  $('#houseOn').hidden = !sync;
+  if (!sync) return;
+  $('#houseCode').textContent = prettyCode(sync.code);
+  $('#houseStatus').textContent = !navigator.onLine
+    ? 'Offline. Changes will sync when you’re back online.'
+    : syncError ? `Couldn’t sync: ${syncError}` : `Last synced ${ago(sync.at)}.`;
+}
+
+$('#houseBtn').addEventListener('click', () => {
+  $('#houseJoinCode').value = '';
+  $('#houseJoinStatus').textContent = '';
+  $('#houseDialog').showModal();
+  renderHouse();
+  syncNow();
+});
+
+$('#houseStart').addEventListener('click', async () => {
+  if (!navigator.onLine) { $('#houseJoinStatus').textContent = 'You’re offline. Try again when you have a connection.'; return; }
+  sync = { code: newCode(), rev: 0, base: {}, at: 0 }; // empty base: everything here gets uploaded
+  saveSync();
+  renderHouse();
+  await syncNow();
+});
+
+$('#houseJoinForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('#houseJoinCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const status = $('#houseJoinStatus');
+  if (code.length !== 12) { status.textContent = 'The code has 12 letters and numbers.'; return; }
+  if (!navigator.onLine) { status.textContent = 'You’re offline. Try again when you have a connection.'; return; }
+  status.textContent = 'Looking up that household…';
+  try {
+    const res = await fetch(`${RELAY_URL}/sync?h=${code}&since=-1`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Couldn’t reach the household.');
+    if (!data.rev) { status.textContent = 'No household has that code. Check it and try again.'; return; }
+    if (!confirm('Join this household? The meals, sides and plan on this phone will be replaced with the household’s.')) {
+      status.textContent = '';
+      return;
+    }
+    sync = { code, rev: data.rev, base: data.items, at: Date.now() };
+    unflattenInto(data.items);
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    saveSync();
+    refreshViews();
+    renderHouse();
+    toast('Joined! You’re now sharing meals.');
+  } catch (err) {
+    status.textContent = err.message === 'Failed to fetch' ? 'Couldn’t reach the server. Try again.' : err.message;
+  }
+});
+
+$('#houseShare').addEventListener('click', async () => {
+  const text = `Join our Dinner Spinner household: open the app, tap 👪, and enter ${prettyCode(sync.code)}\nhttps://jakeschrock.github.io/dinner-spinner/`;
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); toast('Copied'); }
+  } catch (err) { /* cancelled */ }
+});
+
+$('#houseLeave').addEventListener('click', () => {
+  if (!confirm('Stop sharing on this phone? It keeps a copy of everything, but changes won’t sync anymore.')) return;
+  sync = null;
+  saveSync();
+  renderHouse();
+});
+
 /* ================= Boot ================= */
 renderSoundBtn();
 renderRestaurants();
 renderMode();
 showTab('spin');
+renderHouse();
+syncNow();
 
 $('#appVersion').textContent = `Dinner Spinner · version ${APP_VERSION}`;
 

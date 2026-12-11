@@ -2,3 +2,12 @@ name = "dinner-spinner-relay"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+
+# Household sync: one Durable Object per household code (SQLite-backed, free plan).
+[[durable_objects.bindings]]
+name = "HOUSEHOLD"
+class_name = "Household"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Household"]

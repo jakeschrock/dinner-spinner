@@ -1,7 +1,7 @@
 # Dinner Spinner
 
 An iPhone-friendly PWA: swipe the wheel to pick where to eat, and plan meals to cook at home.
-Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved on the phone (localStorage).
+Plain HTML/CSS/JS with no build step and no accounts. Data is saved on the phone (localStorage), and can be shared with a household (below).
 
 ## Features
 - **Spin tab**: flick the wheel with your finger (or tap Spin). "Eat Out" spins cuisines (Pizza, Tacos, …);
@@ -29,6 +29,15 @@ Plain HTML/CSS/JS with no build step, no backend and no accounts. Data is saved 
 - **Sides tab**: every side in one list: yours first, then the built-in starter sides. Add one with + New side,
   Import from link, or Find a side online (searches tagged side dishes). Swipe left to delete; deleting a starter side
   hides it, and a link at the bottom brings hidden ones back. Sides are left off the wheel and Surprise me.
+
+## Household sharing (👪 button)
+Tap 👪 → **Start sharing** to get a 12-character household code; on another phone tap 👪 → **Join household**
+and enter it (that phone's data is replaced with the household's). Meals, sides, restaurants, the week's plan,
+side pairings and shopping check-offs are shared; sound, sort order, wheel mode and filters stay per phone.
+Each household is a Durable Object in the relay (`Household` in `relay/worker.js`, free plan). Phones send only
+the items they changed since their last sync, so two people editing different things never lose each other's work;
+if both edit the same meal at once, the later save wins. Phones sync after each change, when the app opens or
+comes back to the front, and every 20 seconds while open. Anyone with the code can see and edit the household.
 
 ## Recipe relay (`relay/`)
 Browsers won't let the app read other sites directly, so imports go through a tiny Cloudflare Worker

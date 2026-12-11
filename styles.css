@@ -572,3 +572,13 @@ select { -webkit-appearance: none; appearance: none; padding-right: 28px;
 .stack a.place-go { text-align: left; font-weight: 600; border-color: var(--accent); }
 #resultActions .add-row { margin: 0 0 4px; }
 #resultActions .add-row button { width: auto; padding: 10px 16px; }
+
+/* ---------- Household sharing ---------- */
+.topbar-btns { display: flex; align-items: center; }
+#houseBtn { opacity: .55; }
+#houseBtn.on { opacity: 1; }
+#houseJoinForm { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.house-code {
+  margin: 8px 0 4px; text-align: center; font-size: 28px; font-weight: 800;
+  letter-spacing: 2px; font-family: ui-monospace, Menlo, monospace; user-select: all;
+}

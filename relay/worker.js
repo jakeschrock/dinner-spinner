@@ -30,7 +30,8 @@ const BROWSER_HEADERS = {
 function corsHeaders(origin) {
   return {
     'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
     Vary: 'Origin',
   };
 }
@@ -282,12 +283,79 @@ async function handleSearch(params, origin) {
   }
 }
 
-export default {
+/* ================= Household sync =================
+ * Each household (a 12-character code) is one Durable Object holding a flat map of
+ * items, e.g. "meals|<id>" -> JSON text. Phones send only what changed; the object applies
+ * changes one request at a time, so two phones saving at once can't overwrite each other.
+ */
+import { DurableObject } from 'cloudflare:workers';
+
+const CODE_RE = /^[A-HJ-NP-Z2-9]{12}$/;
+const MAX_SYNC_BYTES = 2 * 1024 * 1024;
+const MAX_ITEMS = 10000;
+
+export class Household extends DurableObject {
+  async snapshot() {
+    const rev = (await this.ctx.storage.get('rev')) || 0;
+    const items = {};
+    for (const [k, v] of await this.ctx.storage.list({ prefix: 'i:' })) items[k.slice(2)] = v;
+    return { rev, items };
+  }
+
   async fetch(request) {
+    const since = Number(new URL(request.url).searchParams.get('since'));
+    if (request.method === 'GET') {
+      const rev = (await this.ctx.storage.get('rev')) || 0;
+      if (rev === since) return Response.json({ rev });
+      return Response.json(await this.snapshot());
+    }
+    const { changes } = await request.json();
+    if (!changes || typeof changes !== 'object') return Response.json({ error: 'Bad changes' }, { status: 400 });
+    const puts = {};
+    const dels = [];
+    for (const [k, v] of Object.entries(changes)) {
+      if (typeof k !== 'string' || k.length > 500) continue;
+      if (v === null) dels.push(`i:${k}`);
+      else if (typeof v === 'string') puts[`i:${k}`] = v;
+    }
+    const count = (await this.ctx.storage.list({ prefix: 'i:' })).size;
+    if (count + Object.keys(puts).length > MAX_ITEMS) return Response.json({ error: 'Too many items' }, { status: 413 });
+    const putKeys = Object.keys(puts);
+    for (let i = 0; i < putKeys.length; i += 100) {
+      const batch = {};
+      for (const k of putKeys.slice(i, i + 100)) batch[k] = puts[k];
+      await this.ctx.storage.put(batch);
+    }
+    for (let i = 0; i < dels.length; i += 100) await this.ctx.storage.delete(dels.slice(i, i + 100));
+    const rev = ((await this.ctx.storage.get('rev')) || 0) + 1;
+    await this.ctx.storage.put('rev', rev);
+    return Response.json(await this.snapshot());
+  }
+}
+
+async function handleSync(request, env, origin) {
+  const url = new URL(request.url);
+  const code = (url.searchParams.get('h') || '').toUpperCase();
+  if (!CODE_RE.test(code)) return json({ error: 'That household code isn’t valid.' }, 400, origin);
+  if (request.method === 'POST') {
+    const len = Number(request.headers.get('Content-Length') || 0);
+    if (len > MAX_SYNC_BYTES) return json({ error: 'Too big' }, 413, origin);
+  }
+  const stub = env.HOUSEHOLD.get(env.HOUSEHOLD.idFromName(code));
+  const res = await stub.fetch(`https://household/?since=${Number(url.searchParams.get('since')) || 0}`, {
+    method: request.method,
+    body: request.method === 'POST' ? await request.text() : undefined,
+  });
+  return json(await res.json(), res.status, origin);
+}
+
+export default {
+  async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
 
     if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders(origin) });
     if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: 'Not allowed' }, 403, origin);
+    if (new URL(request.url).pathname === '/sync') return handleSync(request, env, origin);
     if (request.method !== 'GET') return json({ error: 'Use GET' }, 405, origin);
 
     const params = new URL(request.url).searchParams;

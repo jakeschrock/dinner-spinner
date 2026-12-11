@@ -17,7 +17,10 @@
 <body>
   <header class="topbar">
     <h1>Dinner Spinner</h1>
-    <button id="soundBtn" class="icon-btn" aria-label="Toggle sound">🔊</button>
+    <div class="topbar-btns">
+      <button id="houseBtn" class="icon-btn" aria-label="Share with household">👪</button>
+      <button id="soundBtn" class="icon-btn" aria-label="Toggle sound">🔊</button>
+    </div>
   </header>
 
   <main>
@@ -287,6 +290,34 @@
       <button type="button" id="shopReset">Uncheck all</button>
       <span class="spacer"></span>
       <button type="button" id="shopShare" class="primary">Share</button>
+      <button type="button" data-close>Done</button>
+    </div>
+  </dialog>
+
+  <!-- Share with household -->
+  <dialog id="houseDialog" class="sheet">
+    <h3>👪 Household</h3>
+    <div id="houseOff">
+      <p class="footnote">Share your meals, sides, restaurants, this week's plan and the shopping list with someone else's phone. You'll both see the same thing, and changes show up on both phones.</p>
+      <button type="button" id="houseStart" class="primary wide">Start sharing</button>
+      <form id="houseJoinForm">
+        <label>Have a code from someone else?
+          <input id="houseJoinCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+        </label>
+        <button type="submit" class="secondary wide">Join household</button>
+      </form>
+      <p id="houseJoinStatus" class="footnote" role="status"></p>
+    </div>
+    <div id="houseOn" hidden>
+      <p class="footnote">Household code. Send it to anyone who should share this phone's meals. They tap 👪 → Join.</p>
+      <p id="houseCode" class="house-code"></p>
+      <button type="button" id="houseShare" class="primary wide">Send the code</button>
+      <p id="houseStatus" class="footnote center" role="status"></p>
+      <p class="footnote">Sound, sort order and wheel filters stay separate on each phone.</p>
+      <button type="button" id="houseLeave" class="danger wide">Stop sharing on this phone</button>
+    </div>
+    <div class="row">
+      <span class="spacer"></span>
       <button type="button" data-close>Done</button>
     </div>
   </dialog>
