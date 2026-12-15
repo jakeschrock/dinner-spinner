@@ -456,6 +456,8 @@ button:disabled { opacity: .6; }
   border-top: 1px solid var(--line);
 }
 .version { margin-top: 28px; opacity: .7; }
+.footnote.version-line { margin-top: 2px; opacity: .7; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 
 /* ---------- Recipe search ---------- */
 .find-sheet { min-height: 60dvh; }

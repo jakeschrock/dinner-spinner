@@ -125,7 +125,8 @@
       <ul id="sideList" class="list meals"></ul>
       <p id="sidesHidden" class="footnote center"></p>
     </section>
-    <p id="appVersion" class="footnote center version"></p>
+    <p class="footnote center version"><button type="button" id="backupBtn" class="link-btn">💾 Back up or restore your data</button></p>
+    <p id="appVersion" class="footnote center version-line"></p>
   </main>
 
   <nav class="tabbar">
@@ -273,6 +274,7 @@
   <!-- View a recipe -->
   <dialog id="recipeDialog" class="sheet">
     <div id="recipeBody"></div>
+    <p id="wakeNote" class="footnote center" hidden>☀️ The screen stays on while this recipe is open.</p>
     <div class="row sticky-row">
       <button type="button" id="recipeEdit">Edit</button>
       <span class="spacer"></span>
@@ -316,6 +318,20 @@
       <p class="footnote">Sound, sort order and wheel filters stay separate on each phone.</p>
       <button type="button" id="houseLeave" class="danger wide">Stop sharing on this phone</button>
     </div>
+    <div class="row">
+      <span class="spacer"></span>
+      <button type="button" data-close>Done</button>
+    </div>
+  </dialog>
+
+  <!-- Back up and restore -->
+  <dialog id="backupDialog" class="sheet">
+    <h3>💾 Back up your data</h3>
+    <p class="footnote">Save a copy of your meals, sides, restaurants and plan as a file, for example in Files or iCloud Drive. If this phone ever loses them, restore from that file.</p>
+    <button type="button" id="backupSave" class="primary wide">Save a backup</button>
+    <button type="button" id="backupRestore" class="secondary wide">Restore from a backup</button>
+    <input type="file" id="backupFile" class="visually-hidden" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+    <p id="backupStatus" class="footnote" role="status"></p>
     <div class="row">
       <span class="spacer"></span>
       <button type="button" data-close>Done</button>

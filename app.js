@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 32; // keep in step with CACHE in sw.js
+const APP_VERSION = 33; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -103,12 +103,13 @@ const allSides = () => state.meals.filter(isSide).concat(starterSides());
 const daySides = (key) => (state.sides[key] || []).map(sideByRef).filter(Boolean);
 
 // Drop plan entries for days that have passed.
-(function prunePlan() {
+function prunePlan() {
   const today = dayKey(new Date());
   for (const k of Object.keys(state.plan)) if (k < today) delete state.plan[k];
   for (const k of Object.keys(state.sides)) if (k < today || !state.sides[k].length) delete state.sides[k];
-  save();
-})();
+}
+prunePlan();
+save();
 
 /* ================= Tabs ================= */
 function showTab(tab) {
@@ -1375,6 +1376,8 @@ function openRecipe(id, preview = null, onAdd = null) {
   $('#recipeDone').classList.toggle('primary', !preview);
   $('#recipeDialog').showModal();
   $('#recipeDialog').scrollTop = 0;
+  $('#wakeNote').hidden = !wakeLock;
+  keepScreenOn();
 }
 
 $('#recipeEdit').addEventListener('click', () => {
@@ -1879,8 +1882,22 @@ function shoppingItems() {
   return [...map.values()];
 }
 
+// A tick only lasts while something planned still needs that item, so "olive oil" ticked
+// this week isn't already ticked next week. In a household, only right after a sync:
+// otherwise a meal the other phone just planned (and its ticks) could be cleared by mistake.
+const SYNC_FRESH_MS = 60000;
+function pruneShopChecked(items) {
+  if (sync && (syncing || syncError || !sync.at || Date.now() - sync.at > SYNC_FRESH_MS)) return;
+  const keep = new Set(items.map((it) => it.key));
+  const stale = Object.keys(state.shopChecked).filter((k) => !keep.has(k));
+  if (!stale.length) return;
+  for (const k of stale) delete state.shopChecked[k];
+  save();
+}
+
 function renderShop() {
   const items = shoppingItems();
+  pruneShopChecked(items);
   $('#shopList').innerHTML = items.map((it) => `
     <li>
       <label class="check">
@@ -1890,7 +1907,12 @@ function renderShop() {
     </li>`).join('') || '<li class="empty">Plan some meals to build a list.</li>';
 }
 
-$('#shopBtn').addEventListener('click', () => { renderShop(); $('#shopDialog').showModal(); });
+$('#shopBtn').addEventListener('click', () => {
+  renderShop();
+  $('#shopDialog').showModal();
+  // Get the household's latest, then redraw (which also clears old ticks).
+  if (sync) syncNow().then(() => { if ($('#shopDialog').open) renderShop(); });
+});
 $('#shopList').addEventListener('change', (e) => {
   const k = e.target.dataset.key;
   if (!k) return;
@@ -2163,6 +2185,129 @@ $('#houseLeave').addEventListener('click', () => {
   sync = null;
   saveSync();
   renderHouse();
+});
+
+/* ================= Back up and restore =================
+ * A backup is everything in `state` saved as a file. On iPhone it goes through the share
+ * sheet (Save to Files); elsewhere it downloads. Restoring replaces everything on this phone,
+ * and in the household too when sharing is on.
+ */
+const BACKUP_APP = 'dinner-spinner';
+const backupStatus = (t) => { $('#backupStatus').textContent = t; };
+
+$('#backupBtn').addEventListener('click', () => {
+  backupStatus('');
+  $('#backupDialog').showModal();
+});
+
+$('#backupSave').addEventListener('click', async () => {
+  const name = `dinner-spinner-backup-${dayKey(new Date())}.json`;
+  const text = JSON.stringify({ app: BACKUP_APP, version: APP_VERSION, saved: new Date().toISOString(), data: state }, null, 1);
+  const file = new File([text], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Dinner Spinner backup' });
+      backupStatus('Backup saved. Keep it somewhere safe, like iCloud Drive.');
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      backupStatus(`Downloaded ${name}.`);
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') backupStatus('Couldn’t save the backup. Try again.');
+  }
+});
+
+// Check a backup file and turn it into a state. Returns null if it isn't one.
+function readBackup(text) {
+  let b;
+  try { b = JSON.parse(text); } catch (e) { return null; }
+  const d = b && b.app === BACKUP_APP && b.data;
+  if (!d || typeof d !== 'object' || !Array.isArray(d.meals)) return null;
+  const fresh = defaults();
+  const out = {};
+  for (const [k, def] of Object.entries(fresh)) {
+    const v = d[k];
+    const fits = v != null && typeof v === typeof def && Array.isArray(v) === Array.isArray(def);
+    out[k] = fits ? v : def;
+  }
+  const okItem = (x) => x && typeof x === 'object' && typeof x.id === 'string' && typeof x.name === 'string';
+  for (const k of ['meals', 'restaurants', 'places']) out[k] = out[k].filter(okItem);
+  for (const p of out.places) if (!Array.isArray(p.cats)) p.cats = [];
+  // Links must be ordinary web addresses.
+  const webUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u) ? u : '');
+  for (const m of out.meals) {
+    if (m.url != null) m.url = webUrl(m.url);
+    if (m.image != null) m.image = webUrl(m.image);
+  }
+  return { data: out, saved: b.saved };
+}
+
+$('#backupRestore').addEventListener('click', () => {
+  backupStatus('');
+  $('#backupFile').value = '';
+  $('#backupFile').click();
+});
+
+$('#backupFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const backup = readBackup(await file.text());
+  if (!backup) { backupStatus('That file isn’t a Dinner Spinner backup.'); return; }
+  const when = new Date(backup.saved);
+  const from = isNaN(when) ? '' : ` from ${when.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  const where = sync ? 'on this phone and in your household' : 'on this phone';
+  const n = backup.data.meals.length;
+  if (!confirm(`Restore this backup${from} (${n} meal${n === 1 ? '' : 's'} and sides)? It replaces everything ${where}.`)) return;
+  Object.assign(state, backup.data);
+  prunePlan();
+  save();
+  renderSoundBtn();
+  refreshViews();
+  renderMeals();
+  backupStatus('Restored.');
+  toast('Backup restored');
+});
+
+// Ask the phone to keep this app's data even when it's low on space.
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ================= Keep the screen on while cooking =================
+ * While a recipe is open the screen doesn't dim. The phone drops the lock when the app goes
+ * to the background, so it's asked for again on return.
+ */
+let wakeLock = null;
+let wakePending = false;
+
+async function keepScreenOn() {
+  const dlg = $('#recipeDialog');
+  if (!('wakeLock' in navigator) || wakeLock || wakePending || !dlg.open) return;
+  wakePending = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!dlg.open) { lock.release().catch(() => {}); return; }
+    wakeLock = lock;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+    $('#wakeNote').hidden = false;
+  } catch (err) {
+    /* not allowed right now (e.g. Low Power Mode): the screen dims as usual */
+  } finally {
+    wakePending = false;
+  }
+}
+
+$('#recipeDialog').addEventListener('close', () => {
+  if (wakeLock) wakeLock.release().catch(() => {});
+  wakeLock = null;
+  $('#wakeNote').hidden = true;
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') keepScreenOn();
 });
 
 /* ================= Boot ================= */

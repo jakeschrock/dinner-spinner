@@ -19,16 +19,25 @@ Plain HTML/CSS/JS with no build step and no accounts. Data is saved on the phone
     Mixed-cuisine picks go under "Other sides". About 35 starter sides are built in; tap 📖 on one to save it to your sides.
   - *My Meals*: your main-course library with ingredients (one per line) and notes.
   - *Shopping list*: combines the ingredients (mains and sides) for the next 7 days, with check-offs and a Share button.
+    A check-off clears itself once no planned meal needs that item, so last week's ticks don't carry over.
+    (In a household, only right after a sync, so a meal the other phone just planned can't lose its ticks.)
   - *Find a recipe*: searches (all, or one picked with the Site filter) Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur
     Baking inside the app. Filters (remembered between searches): Vegetarian / Vegan, Slow cooker /
     Instant Pot / Air fryer / Sheet pan / One pot / Grill, and ≤ 30 min / ≤ 1 hour. Filters are plain
     rules that read each recipe's ingredients, steps and tags (no AI). Tap a result to preview it, + to add it.
     Milk Street and Serious Eats can't be searched (see below), so the sheet links to their own search.
   - *Import from link*: paste a recipe link and the app pulls in the name, ingredients,
-    steps, time, servings and photo. Tap any meal to open a cooking view.
+    steps, time, servings and photo. Tap any meal to open a cooking view; the screen stays on while it's open
+    (needs iOS 18.4 or later in a Home Screen app).
 - **Sides tab**: every side in one list: yours first, then the built-in starter sides. Add one with + New side,
   Import from link, or Find a side online (searches tagged side dishes). Swipe left to delete; deleting a starter side
   hides it, and a link at the bottom brings hidden ones back. Sides are left off the wheel and Surprise me.
+
+## Backup (💾 link at the bottom of each tab)
+**Save a backup** saves everything (meals, sides, restaurants, plan, settings) as a `.json` file: on iPhone through the
+share sheet (choose Save to Files), elsewhere as a download. **Restore from a backup** replaces everything on the phone
+(and in the household, if sharing is on) after a confirmation. The app also asks the browser to keep its data
+permanently (`navigator.storage.persist()`).
 
 ## Household sharing (👪 button)
 Tap 👪 → **Start sharing** to get a 12-character household code; on another phone tap 👪 → **Join household**
