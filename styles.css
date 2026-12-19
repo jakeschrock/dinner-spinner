@@ -7,7 +7,7 @@
   --inset: #12337A;         /* inputs */
   --card: transparent;
   --text: #FFFFFF;
-  --muted: #D3DDF3;
+  --muted: #FFFFFF;
   --line: rgba(255, 255, 255, .26);
   --rule: rgba(255, 255, 255, .72);
   --accent: #EFE6D0;        /* cream */
@@ -207,7 +207,7 @@ main { padding: 0 calc(var(--ear) + 14px); max-width: 560px; margin: 0 auto; }
   background: var(--black); box-shadow: inset 0 0 0 1px #2A2A2A, inset 0 2px 8px rgba(0, 0, 0, .6);
 }
 .readout-label {
-  font-family: var(--mono); font-size: 13px; font-weight: 800; letter-spacing: .16em; color: #D1D1D1; margin-bottom: 6px;
+  font-family: var(--mono); font-size: 13px; font-weight: 800; letter-spacing: .16em; color: #fff; margin-bottom: 6px;
 }
 .readout-btn {
   width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
@@ -222,7 +222,7 @@ main { padding: 0 calc(var(--ear) + 14px); max-width: 560px; margin: 0 auto; }
   text-transform: capitalize; color: #fff;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
-.readout-name.done { color: var(--accent); }
+.readout-name.done { color: #fff; }
 
 /* Under the Result display: the hint before a spin, two buttons after one */
 .spin-actions { display: flex; gap: 10px; align-items: center; min-height: 48px; margin-top: 14px; }
@@ -349,7 +349,7 @@ main { padding: 0 calc(var(--ear) + 14px); max-width: 560px; margin: 0 auto; }
   font-weight: 500;
   letter-spacing: .14em;
   text-transform: uppercase;
-  color: #B8B8B8;
+  color: #fff;
   border-radius: 0;
 }
 .tabbar button[aria-selected="true"] { color: #fff; font-weight: 600; }
@@ -449,7 +449,7 @@ a.btn {
 .swipe-row.renaming .meal-btn, .swipe-row.renaming .swipe-del, .swipe-row.renaming .swipe-edit { display: none; }
 .rename-input { flex: 1; margin: 6px 10px; font-weight: 600; width: auto; }
 .footnote.center { text-align: center; margin-top: 14px; }
-.link-btn { border: none; background: none; padding: 4px; min-height: 0; color: var(--accent); font: inherit; text-decoration: underline; }
+.link-btn { border: none; background: none; padding: 4px; min-height: 0; color: #fff; font: inherit; text-decoration: underline; }
 
 .toast {
   position: fixed;
@@ -474,7 +474,7 @@ a.btn {
 .toast-action {
   border: none;
   background: transparent;
-  color: var(--accent);
+  color: #fff;
   font-weight: 700;
   padding: 2px 4px;
   min-height: 0;
@@ -500,12 +500,12 @@ a.btn {
 
 /* Cuisine tags: each cuisine gets its own hue, lightened to read on the blue panel. */
 .tag[class*="tag-"] {
-  color: color-mix(in srgb, var(--hue) 35%, #fff);
+  color: #fff;
   background: color-mix(in srgb, var(--hue) 30%, transparent);
 }
 /* Cuisine headings in the by-cuisine lists use the same hues. */
 .list li.list-head.cuisine-head {
-  color: color-mix(in srgb, var(--hue) 40%, #fff);
+  color: #fff;
   border-bottom: 2px solid var(--hue);
 }
 /* "Other" / "Goes with anything" gets every cuisine's color at once. */
@@ -540,7 +540,7 @@ button:disabled { opacity: .6; }
   border-radius: 13px 13px 0 0;
 }
 .recipe-meta { color: var(--muted); margin: -6px 0 6px; }
-#recipeBody h4 { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .16em; color: var(--accent); }
+#recipeBody h4 { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .16em; color: #fff; }
 #recipeBody h5 { margin: 12px 0 4px; font-size: 15px; }
 .ingredients { margin: 0; padding-left: 20px; }
 .ingredients li { margin: 4px 0; }
@@ -621,7 +621,7 @@ button:disabled { opacity: .6; }
   min-height: 0;
   font-size: 22px;
   font-weight: 600;
-  color: var(--accent);
+  color: #fff;
   background: var(--accent-soft);
   border-color: transparent;
 }
@@ -650,10 +650,10 @@ select { -webkit-appearance: none; appearance: none; padding-right: 28px; min-he
 .side-ico { font-size: 22px; flex: none; }
 .side-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .side-text small { color: var(--muted); font-size: 13px; }
-.side-check { flex: none; font-size: 20px; font-weight: 700; color: var(--accent); width: 22px; text-align: center; }
+.side-check { flex: none; font-size: 20px; font-weight: 700; color: #fff; width: 22px; text-align: center; }
 .side-row { border-radius: 5px; }
 .side-more { margin-bottom: 10px; }
-.side-more summary { padding: 8px 0; font-weight: 600; color: var(--accent); cursor: pointer; }
+.side-more summary { padding: 8px 0; font-weight: 600; color: #fff; cursor: pointer; }
 
 /* ---------- Spin filters (Cook at Home, inside Customize wheel) ---------- */
 .spin-filters { margin-top: 6px; }
@@ -674,7 +674,7 @@ select { -webkit-appearance: none; appearance: none; padding-right: 28px; min-he
 }
 .place-row .place-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place-row small { color: var(--muted); font-size: 13px; }
-.place-row small.place-untagged { color: var(--accent); }
+.place-row small.place-untagged { color: #fff; }
 .list li .place-row { min-height: 44px; justify-content: center; }
 .place-cats { flex-direction: row; flex-wrap: wrap; margin-bottom: 6px; }
 .place-head { margin: 0 0 2px; }
