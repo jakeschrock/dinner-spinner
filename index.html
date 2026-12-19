@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#FFF8F0">
+  <meta name="theme-color" content="#1F4EB4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Dinner Spinner">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -16,125 +16,137 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Dinner Spinner</h1>
+    <div class="brand"><span class="brand-logo" aria-hidden="true">DS</span><h1 id="topTitle">dinner spinner</h1></div>
     <div class="topbar-btns">
-      <button id="houseBtn" class="icon-btn" aria-label="Share with household">👪</button>
-      <button id="soundBtn" class="icon-btn" aria-label="Toggle sound">🔊</button>
+      <button id="customBtn" class="icon-btn" aria-label="Customize wheel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+      <button id="houseBtn" class="icon-btn" aria-label="Share with household"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5M15.5 14.4c2.6-.3 4.4 1.2 5 4.1"/></svg></button>
+      <button id="soundBtn" class="icon-btn" aria-label="Toggle sound"></button>
     </div>
   </header>
 
   <main>
     <!-- SPIN TAB -->
     <section id="view-spin" class="view">
-      <div class="segmented" id="modeSwitch">
-        <button data-mode="out">Eat Out</button>
-        <button data-mode="home">Cook at Home</button>
+      <div class="segmented" id="modeSwitch" data-legend="Mode">
+        <button data-mode="out">Eat out</button>
+        <button data-mode="home">Cook at home</button>
       </div>
 
       <div class="wheel-wrap">
         <div id="pointer" class="pointer" aria-hidden="true"></div>
         <canvas id="wheel" aria-label="Dinner wheel. Swipe to spin."></canvas>
+        <button id="spinBtn" class="knob" aria-label="Spin">Spin</button>
       </div>
-      <p class="hint" id="wheelHint">Swipe the wheel to spin it</p>
-      <button id="spinBtn" class="primary big">Spin</button>
+      <p class="hint" id="wheelHint">Turn the knob or flick the wheel</p>
 
-      <div id="spinFilterBox" class="spin-filters" hidden>
-        <div id="spinFilters" class="filters"></div>
-        <p id="spinCount" class="footnote"></p>
-      </div>
-
-      <div id="restPanel" class="panel">
-        <div class="panel-head">
-          <h2>On the wheel</h2>
-          <button type="button" id="restEditBtn" class="link-btn" aria-pressed="false">Edit</button>
-        </div>
-        <form id="restForm" class="add-row rest-edit-only">
-          <input id="restInput" placeholder="Add a cuisine, e.g. Pizza" maxlength="40" autocomplete="off" enterkeyhint="done">
-          <button class="primary" type="submit">Add</button>
-        </form>
-        <ul id="restList" class="list rest-edit-only"></ul>
-        <p class="footnote rest-edit-only">Uncheck one to leave it off the wheel for now.</p>
-      </div>
-
-      <div id="placePanel" class="panel">
-        <h2>My restaurants</h2>
-        <form id="placeForm" class="place-form">
-          <input id="placeInput" placeholder="Add a restaurant" maxlength="50" autocomplete="off" enterkeyhint="done">
-          <div class="add-row">
-            <select id="placeCat" aria-label="Cuisine"></select>
-            <button class="primary" type="submit">Add</button>
-          </div>
-        </form>
-        <ul id="placeList" class="list"></ul>
-        <p class="footnote">When the wheel lands on a cuisine, you'll see your restaurants for it. Tap one to change its name or cuisines.</p>
-      </div>
-
-      <div id="homePanel" class="panel" hidden>
-        <p>Spinning your main courses. Add or edit them in the <b>My Meals</b> tab. You can pick sides after you plan the winner.</p>
+      <div class="group readout" data-legend="Tonight">
+        <button type="button" id="tonight" class="readout-btn">
+          <span class="led" id="tonightLed"></span>
+          <span class="readout-text"><span id="tonightKick" class="readout-kick"></span><span id="tonightName" class="readout-name"></span></span>
+        </button>
       </div>
     </section>
 
     <!-- THIS WEEK TAB -->
     <section id="view-week" class="view" hidden>
-      <ul id="weekList" class="week"></ul>
-      <button id="shopBtn" class="secondary wide">🛒 Shopping list</button>
+      <div class="view-actions">
+        <button id="shopBtn" class="primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h3l2.4 11h10l2-8H7"/><circle cx="9.5" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/></svg> Shopping list</button>
+      </div>
+      <ul id="weekList" class="week group" data-legend="This week"></ul>
     </section>
 
     <!-- MY MEALS TAB -->
     <section id="view-library" class="view" hidden>
-      <form id="findForm" class="find-panel">
-        <label for="findInput">Find a recipe online</label>
-        <div class="add-row">
-          <input id="findInput" type="search" autocomplete="off" enterkeyhint="search">
-          <button class="primary" type="submit">Search</button>
-        </div>
-      </form>
-      <div class="two-btns">
-        <button id="newMealBtn" class="primary">+ New meal</button>
-        <button id="importBtn" class="secondary">🔗 Import from link</button>
+      <div class="search-row">
+        <input id="mealFilter" class="list-filter" type="search" placeholder="Search meals, or find a new recipe" autocomplete="off" aria-label="Search my meals" enterkeyhint="search">
+        <button id="newMealBtn" class="primary add-btn" aria-label="Add a meal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
-      <input id="mealFilter" class="list-filter" type="search" placeholder="🔍 Search my meals" autocomplete="off" aria-label="Search my meals">
-      <div class="segmented sort-switch" id="mealSort" role="group" aria-label="Sort meals">
+      <div class="segmented sort-switch" id="mealSort" role="group" aria-label="Sort meals" data-legend="Sort">
         <button data-sort="az">A–Z</button>
         <button data-sort="cuisine">Cuisine</button>
         <button data-sort="new">Newest</button>
       </div>
-      <ul id="mealList" class="list meals"></ul>
+      <ul id="mealList" class="list meals group" data-legend="Meals"></ul>
+      <div class="two-btns">
+        <button id="findBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.5 3 13.5 0 17M12 3.5c-3 3.5-3 13.5 0 17"/></svg>Find online</button>
+        <button id="importBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Import link</button>
+      </div>
     </section>
 
     <!-- SIDES TAB -->
     <section id="view-sides" class="view" hidden>
-      <form id="findSideForm" class="find-panel">
-        <label for="findSideInput">Find a side online</label>
-        <div class="add-row">
-          <input id="findSideInput" type="search" autocomplete="off" enterkeyhint="search">
-          <button class="primary" type="submit">Search</button>
-        </div>
-      </form>
-      <div class="two-btns">
-        <button id="newSideBtn" class="primary">+ New side</button>
-        <button id="importSideBtn" class="secondary">🔗 Import from link</button>
+      <div class="search-row">
+        <input id="sideFilter" class="list-filter" type="search" placeholder="Search sides, or find a new one" autocomplete="off" aria-label="Search my sides" enterkeyhint="search">
+        <button id="newSideBtn" class="primary add-btn" aria-label="Add a side"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
-      <input id="sideFilter" class="list-filter" type="search" placeholder="🔍 Search my sides" autocomplete="off" aria-label="Search my sides">
-      <div class="segmented sort-switch" id="sideSort" role="group" aria-label="Sort sides">
+      <div class="segmented sort-switch" id="sideSort" role="group" aria-label="Sort sides" data-legend="Sort">
         <button data-sort="az">A–Z</button>
         <button data-sort="cuisine">Cuisine</button>
         <button data-sort="type">Type</button>
         <button data-sort="mine">Mine first</button>
       </div>
-      <ul id="sideList" class="list meals"></ul>
+      <ul id="sideList" class="list meals group" data-legend="Sides"></ul>
+      <div class="two-btns">
+        <button id="findSideBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.5 3 13.5 0 17M12 3.5c-3 3.5-3 13.5 0 17"/></svg>Find online</button>
+        <button id="importSideBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Import link</button>
+      </div>
       <p id="sidesHidden" class="footnote center"></p>
     </section>
-    <p class="footnote center version"><button type="button" id="backupBtn" class="link-btn">💾 Back up or restore your data</button></p>
+    <p class="footnote center version"><button type="button" id="backupBtn" class="link-btn">Back up or restore your data</button></p>
     <p id="appVersion" class="footnote center version-line"></p>
   </main>
 
-  <nav class="tabbar">
-    <button data-tab="spin"><span class="tab-ico">🎡</span><span>Spin</span></button>
-    <button data-tab="week"><span class="tab-ico">📅</span><span>This Week</span></button>
-    <button data-tab="library"><span class="tab-ico">🍳</span><span>My Meals</span></button>
-    <button data-tab="sides"><span class="tab-ico">🥗</span><span>Sides</span></button>
+  <nav class="tabbar" aria-label="Tabs">
+    <button data-tab="spin"><span class="tab-led"></span><span>Spin</span></button>
+    <button data-tab="week"><span class="tab-led"></span><span>Week</span></button>
+    <button data-tab="library"><span class="tab-led"></span><span>Meals</span></button>
+    <button data-tab="sides"><span class="tab-led"></span><span>Sides</span></button>
   </nav>
+
+  <!-- Customize wheel -->
+  <dialog id="customDialog" class="sheet">
+    <div class="custom-head">
+      <h3>customize wheel</h3>
+      <button type="button" class="primary" data-close>Done</button>
+    </div>
+    <div class="segmented" id="customTabs" data-legend="Section">
+      <button data-ctab="rest">On the wheel</button>
+      <button data-ctab="places">My places</button>
+    </div>
+
+    <div id="restPanel" class="panel">
+      <div class="panel-head">
+        <h2>Cuisines</h2>
+        <button type="button" id="restEditBtn" class="link-btn" aria-pressed="false">Edit</button>
+      </div>
+      <form id="restForm" class="add-row rest-edit-only">
+        <input id="restInput" placeholder="Add a cuisine, e.g. Pizza" maxlength="40" autocomplete="off" enterkeyhint="done">
+        <button class="primary" type="submit">Add</button>
+      </form>
+      <ul id="restList" class="list"></ul>
+      <p class="footnote">Switch one off to leave it off the wheel for now.</p>
+    </div>
+
+    <div id="placePanel" class="panel">
+      <form id="placeForm" class="place-form">
+        <input id="placeInput" placeholder="Add a restaurant" maxlength="50" autocomplete="off" enterkeyhint="done">
+        <div class="add-row">
+          <select id="placeCat" aria-label="Cuisine"></select>
+          <button class="primary" type="submit">Add</button>
+        </div>
+      </form>
+      <ul id="placeList" class="list"></ul>
+      <p class="footnote">When the wheel lands on a cuisine, you'll see your restaurants for it. Tap one to change its name or cuisines.</p>
+    </div>
+
+    <div id="spinFilterBox" class="spin-filters" hidden>
+      <div id="spinFilters" class="filters"></div>
+      <p id="spinCount" class="footnote"></p>
+    </div>
+    <div id="homePanel" class="panel" hidden>
+      <p class="footnote">Spinning your main courses. Add or edit them in the <b>Meals</b> tab. You can pick sides after you plan the winner.</p>
+    </div>
+  </dialog>
 
   <!-- Result popup -->
   <dialog id="resultDialog" class="card-dialog">

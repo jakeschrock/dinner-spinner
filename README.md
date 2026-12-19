@@ -4,13 +4,16 @@ An iPhone-friendly PWA: swipe the wheel to pick where to eat, and plan meals to 
 Plain HTML/CSS/JS with no build step and no accounts. Data is saved on the phone (localStorage), and can be shared with a household (below).
 
 ## Features
-- **Spin tab**: flick the wheel with your finger (or tap Spin). "Eat Out" spins cuisines (Pizza, Tacos, …);
-  uncheck one to skip it for now. Under "My restaurants", save your own places and tag each with one or more
+- **Look**: a vintage rack-unit style: flat blue panel, white lettering, ruled boxes, red LEDs for what's active, a black knob in the middle of the wheel. One theme (no light/dark switch). Fonts are the phone's own (Helvetica), so nothing loads from the internet.
+- **Spin tab**: flick the wheel with your finger (or tap the Spin knob in the middle). The TONIGHT box under the wheel shows the last result; tap it to see the choices again.
+  The sliders button at the top opens **Customize wheel**: your cuisines (switch one off to skip it) and My places for Eat Out, and the protein/cuisine filters for Cook at Home. "Eat Out" spins cuisines (Pizza, Tacos, …);
+  uncheck one to skip it for now. Under Customize wheel → My places, save your own places and tag each with one or more
   cuisines; when the wheel lands, the popup lists your places for that cuisine (tap one to open it in Maps). "Cook at Home" spins your saved meals and can plan the winner for tonight.
-  Filter chips above the wheel narrow it to one protein (Beef, Chicken, Pork, Turkey, Lamb, Seafood, Vegetarian)
+  Filter chips in Customize wheel narrow it to one protein (Beef, Chicken, Pork, Turkey, Lamb, Seafood, Vegetarian)
   and/or one cuisine. The protein is guessed from the meal's name, then its ingredients (broth and stock don't count),
   or set in Edit → Main protein. Filters reset each time the app opens.
-- **Meals tab**:
+- **Tabs**: Spin, Week, Meals, Sides. In Meals and Sides, one search box filters your list; type something and tap Find online to search the recipe sites. Each meal shows its protein, time and the day it's planned.
+- **Meals tab** (details):
   - *This Week*: tap a day to pick a meal, roll a random one, or mark "Eating out".
   - *Sides*: after you pick a main, the app suggests sides that go with it (`sides.js`, plain rules, no AI).
     Sides you've paired with that main before come first (⭐) and the favorite is added automatically next time.

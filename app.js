@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 33; // keep in step with CACHE in sw.js
+const APP_VERSION = 34; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -112,7 +112,10 @@ prunePlan();
 save();
 
 /* ================= Tabs ================= */
+const TAB_TITLES = { spin: 'dinner spinner', week: 'this week', library: 'my meals', sides: 'sides' };
 function showTab(tab) {
+  document.body.dataset.tab = tab;
+  $('#topTitle').textContent = TAB_TITLES[tab] || '';
   $$('.view').forEach((v) => { v.hidden = v.id !== `view-${tab}`; });
   $$('.tabbar button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
   if (tab === 'spin') { renderSpinFilters(); resizeWheel(); }
@@ -159,7 +162,11 @@ function dingSound() {
     o.stop(t + i * 0.09 + 0.55);
   });
 }
-function renderSoundBtn() { $('#soundBtn').textContent = state.sound ? '🔊' : '🔇'; }
+const SPEAKER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
+function renderSoundBtn() {
+  $('#soundBtn').innerHTML = SPEAKER + (state.sound ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>' : '<path d="M16 9.5l4 5M20 9.5l-4 5"/></svg>');
+  $('#soundBtn').setAttribute('aria-pressed', state.sound);
+}
 $('#soundBtn').addEventListener('click', () => {
   state.sound = !state.sound;
   save();
@@ -169,15 +176,13 @@ $('#soundBtn').addEventListener('click', () => {
 
 /* ================= Wheel ================= */
 const COLORS = [
-  { bg: '#E4572E', fg: '#FFFFFF' },
-  { bg: '#F3A712', fg: '#2B2118' },
-  { bg: '#29335C', fg: '#FFFFFF' },
-  { bg: '#A8C686', fg: '#2B2118' },
-  { bg: '#DB3A34', fg: '#FFFFFF' },
-  { bg: '#669BBC', fg: '#FFFFFF' },
-  { bg: '#7B4B94', fg: '#FFFFFF' },
-  { bg: '#2A9D8F', fg: '#FFFFFF' },
+  { bg: '#1F4EB4', fg: '#FFFFFF' },
+  { bg: '#1A459F', fg: '#FFFFFF' },
 ];
+const CREAM = '#EFE6D0';
+const HINT = 'Turn the knob or flick the wheel';
+const WHEEL_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+let landed = false;   // the wheel has stopped on a winner, so its slice is lit
 
 const canvas = $('#wheel');
 const ctx = canvas.getContext('2d');
@@ -197,13 +202,13 @@ const MIN_FLICK = 0.003;     // below this a release doesn't spin
 
 /* --- Wheel filters (Cook at Home): main protein and cuisine. Plain rules, no AI. --- */
 const PROTEINS = {
-  beef: { label: '🐄 Beef', re: /\b(beef|steaks?|brisket|short ribs?|sirloin|rib[- ]?eye|flank|chuck|ground round|veal|burgers?|cheeseburgers?|meatloaf|bulgogi|barbacoa|birria|pot roast|carne asada|cheesesteak|bolognese|sloppy joes?)\b/i },
-  chicken: { label: '🐔 Chicken', re: /\b(chicken|hens?|poultry)\b/i },
-  pork: { label: '🐖 Pork', re: /\b(pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|carnitas|al pastor|spare ?ribs?|baby back)\b/i },
-  turkey: { label: '🦃 Turkey', re: /\bturkey\b/i },
-  lamb: { label: '🐑 Lamb', re: /\b(lamb|mutton|goat)\b/i },
-  seafood: { label: '🐟 Seafood', re: /\b(fish|salmon|tuna|cod|halibut|trout|sardines?|mackerel|tilapia|snapper|haddock|swordfish|mahi|sea bass|branzino|anchov(y|ies)|shrimps?|prawns?|crab|lobsters?|scallops?|clams?|mussels?|oysters?|squid|calamari|octopus|seafood)\b/i },
-  veg: { label: '🌱 Vegetarian' },
+  beef: { label: 'Beef', re: /\b(beef|steaks?|brisket|short ribs?|sirloin|rib[- ]?eye|flank|chuck|ground round|veal|burgers?|cheeseburgers?|meatloaf|bulgogi|barbacoa|birria|pot roast|carne asada|cheesesteak|bolognese|sloppy joes?)\b/i },
+  chicken: { label: 'Chicken', re: /\b(chicken|hens?|poultry)\b/i },
+  pork: { label: 'Pork', re: /\b(pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|carnitas|al pastor|spare ?ribs?|baby back)\b/i },
+  turkey: { label: 'Turkey', re: /\bturkey\b/i },
+  lamb: { label: 'Lamb', re: /\b(lamb|mutton|goat)\b/i },
+  seafood: { label: 'Seafood', re: /\b(fish|salmon|tuna|cod|halibut|trout|sardines?|mackerel|tilapia|snapper|haddock|swordfish|mahi|sea bass|branzino|anchov(y|ies)|shrimps?|prawns?|crab|lobsters?|scallops?|clams?|mussels?|oysters?|squid|calamari|octopus|seafood)\b/i },
+  veg: { label: 'Vegetarian' },
 };
 // Broth, stock and the like flavor a dish but aren't its protein ("beef stew" with chicken stock).
 const NOT_PROTEIN = /\b(chicken|beef|pork|turkey|fish|vegetable|veggie)\s+(broth|stock|bouillon|base|fat|drippings)\b|\b(fish|oyster)\s+sauce\b|\bbacon fat\b/gi;
@@ -258,6 +263,7 @@ $('#spinFilters').addEventListener('click', (e) => {
   const g = b.dataset.group;
   spinFilter[g] = spinFilter[g] === b.dataset.id ? '' : b.dataset.id;
   renderSpinFilters();
+  landed = false;
   lastIndex = -1;
   drawWheel();
 });
@@ -266,6 +272,7 @@ $('#spinCount').addEventListener('click', (e) => {
   spinFilter.protein = '';
   spinFilter.cuisine = '';
   renderSpinFilters();
+  landed = false;
   lastIndex = -1;
   drawWheel();
 });
@@ -285,9 +292,9 @@ function resizeWheel() {
 }
 
 function colorFor(i, n) {
-  // Avoid the last slice matching the first one's color.
+  // Slices alternate two blues; with an odd count the last one swaps so it doesn't match the first.
   let c = i % COLORS.length;
-  if (n > 1 && i === n - 1 && c === 0) c = 1;
+  if (n > 1 && n % 2 === 1 && i === n - 1) c = 1;
   return COLORS[c];
 }
 
@@ -306,22 +313,40 @@ function drawWheel() {
   const dpr = window.devicePixelRatio || 1;
   ctx.clearRect(0, 0, w, w);
 
-  if (n === 0) {
-    ctx.fillStyle = '#D8CCBF';
+  // Black bezel with tick marks
+  ctx.beginPath();
+  ctx.arc(r, r, r, 0, TAU);
+  ctx.fillStyle = '#0E0E0E';
+  ctx.fill();
+  ctx.strokeStyle = '#CBD3E6';
+  for (let t = 0; t < 48; t++) {
+    const a = (t / 48) * TAU;
+    const long = t % 6 === 0;
+    ctx.lineWidth = (long ? 2 : 1.2) * dpr;
     ctx.beginPath();
-    ctx.arc(r, r, r, 0, TAU);
+    ctx.moveTo(r + Math.cos(a) * r * (long ? 0.915 : 0.935), r + Math.sin(a) * r * (long ? 0.915 : 0.935));
+    ctx.lineTo(r + Math.cos(a) * r * 0.97, r + Math.sin(a) * r * 0.97);
+    ctx.stroke();
+  }
+  const d = r * 0.88; // radius of the disc inside the bezel
+
+  if (n === 0) {
+    ctx.fillStyle = '#1A459F';
+    ctx.beginPath();
+    ctx.arc(r, r, d, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#5B4D41';
-    ctx.font = `600 ${16 * dpr}px -apple-system, sans-serif`;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `600 ${15 * dpr}px ${WHEEL_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(state.wheelMode !== 'home' ? 'Add some restaurants'
-      : mains().length ? 'No meals match' : 'Add meals first', r, r);
+      : mains().length ? 'No meals match' : 'Add meals first', r, r * 1.5);
     return;
   }
 
   const arc = TAU / n;
-  const fontPx = Math.max(11, Math.min(20, 220 / n + 6)) * dpr;
+  const fontPx = Math.max(10, Math.min(16, 190 / n + 5)) * dpr;
+  const lit = landed && !spinning && !dragging ? indexUnderPointer(n) : -1;
 
   ctx.save();
   ctx.translate(r, r);
@@ -330,46 +355,31 @@ function drawWheel() {
     const { bg, fg } = colorFor(i, n);
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.arc(0, 0, r, i * arc, (i + 1) * arc);
+    ctx.arc(0, 0, d, i * arc, (i + 1) * arc);
     ctx.closePath();
-    ctx.fillStyle = bg;
+    ctx.fillStyle = i === lit ? CREAM : bg;
     ctx.fill();
     if (n > 1) {
-      ctx.strokeStyle = 'rgba(255,255,255,.85)';
-      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = 'rgba(255,255,255,.6)';
+      ctx.lineWidth = 1 * dpr;
       ctx.stroke();
     }
 
     ctx.save();
     ctx.rotate(i * arc + arc / 2);
-    ctx.fillStyle = fg;
-    ctx.font = `700 ${fontPx}px -apple-system, "SF Pro Rounded", sans-serif`;
+    ctx.fillStyle = i === lit ? '#1A1A1A' : fg;
+    ctx.font = `600 ${fontPx}px ${WHEEL_FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(fitText(items[i].name, r * 0.66), r - 14 * dpr, 0);
+    ctx.fillText(fitText(items[i].name.toUpperCase(), d * 0.58), d - 14 * dpr, 0);
     ctx.restore();
   }
   ctx.restore();
-
-  // Rim
   ctx.beginPath();
-  ctx.arc(r, r, r - 3 * dpr, 0, TAU);
-  ctx.strokeStyle = 'rgba(255,255,255,.9)';
-  ctx.lineWidth = 6 * dpr;
+  ctx.arc(r, r, d, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,255,255,.7)';
+  ctx.lineWidth = 1 * dpr;
   ctx.stroke();
-
-  // Hub
-  ctx.beginPath();
-  ctx.arc(r, r, r * 0.13, 0, TAU);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.shadowColor = 'rgba(0,0,0,.25)';
-  ctx.shadowBlur = 8 * dpr;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.beginPath();
-  ctx.arc(r, r, r * 0.06, 0, TAU);
-  ctx.fillStyle = '#E4572E';
-  ctx.fill();
 }
 
 // Which slice is under the pointer (top of the wheel)?
@@ -403,6 +413,8 @@ function angleAt(e) {
 function startSpin(v) {
   velocity = v;
   spinning = true;
+  landed = false;
+  setReadout(null, 'Deciding', '…');
   $('#wheelHint').textContent = 'Spinning…';
   let last = performance.now();
   cancelAnimationFrame(rafId);
@@ -430,7 +442,9 @@ function finishSpin() {
   const items = wheelItems();
   if (!items.length) return;
   const winner = items[indexUnderPointer(items.length)];
-  $('#wheelHint').textContent = 'Swipe the wheel to spin it';
+  landed = true;
+  drawWheel();
+  $('#wheelHint').textContent = HINT;
   dingSound();
   if (navigator.vibrate) navigator.vibrate(40);
   showResult(winner);
@@ -441,6 +455,7 @@ canvas.addEventListener('pointerdown', (e) => {
   unlockAudio();
   cancelAnimationFrame(rafId);
   spinning = false;
+  landed = false;
   dragging = true;
   canvas.setPointerCapture(e.pointerId);
   lastAngle = angleAt(e);
@@ -476,7 +491,7 @@ function endDrag() {
   if (now - last.t > 80) v = 0;
 
   if (Math.abs(v) < MIN_FLICK) {
-    $('#wheelHint').textContent = dragTravel < 0.05 ? 'Swipe the wheel to spin it' : 'Give it a harder flick!';
+    $('#wheelHint').textContent = dragTravel < 0.05 ? HINT : 'Give it a harder flick!';
     return;
   }
   // Keep every spin lively but not endless, with a little randomness.
@@ -501,7 +516,22 @@ if ('ResizeObserver' in window) new ResizeObserver(resizeWheel).observe(canvas);
 window.addEventListener('resize', resizeWheel);
 
 /* ================= Result ================= */
+/* The TONIGHT readout under the wheel: shows the last result; tap it to reopen the choices. */
+let lastResult = null;
+function setReadout(item, kick, name) {
+  const out = state.wheelMode !== 'home';
+  lastResult = item;
+  $('#tonightKick').textContent = kick || (out ? 'Eating out?' : 'Cooking?');
+  $('#tonightName').textContent = name || (item ? item.name : 'Turn to decide');
+  $('#tonightLed').classList.toggle('on', !!item);
+}
+$('#tonight').addEventListener('click', () => {
+  if (lastResult) showResult(lastResult);
+  else $('#spinBtn').click();
+});
+
 function showResult(item) {
+  setReadout(item, state.wheelMode === 'home' ? 'Tonight we cook' : 'Tonight we eat');
   const dlg = $('#resultDialog');
   $('#resultName').textContent = item.name;
   const actions = [];
@@ -576,13 +606,20 @@ $('#resultActions').addEventListener('submit', (e) => {
 });
 
 /* ================= Mode switch & restaurants ================= */
+let customTab = 'rest'; // Customize wheel, Eat Out: 'rest' (cuisines) or 'places' (restaurants)
 function renderMode() {
+  const out = state.wheelMode === 'out';
   $$('#modeSwitch button').forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === state.wheelMode));
-  $('#restPanel').hidden = state.wheelMode !== 'out';
-  $('#placePanel').hidden = state.wheelMode !== 'out';
-  $('#homePanel').hidden = state.wheelMode !== 'home';
-  $('#spinFilterBox').hidden = state.wheelMode !== 'home';
+  $('#customTabs').hidden = !out;
+  $$('#customTabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.ctab === customTab));
+  $('#restPanel').hidden = !(out && customTab === 'rest');
+  $('#placePanel').hidden = !(out && customTab === 'places');
+  $('#homePanel').hidden = out;
+  $('#spinFilterBox').hidden = out;
+  setReadout(null);
+  landed = false;
   renderSpinFilters();
+  landed = false;
   lastIndex = -1;
   drawWheel();
 }
@@ -593,6 +630,17 @@ $('#modeSwitch').addEventListener('click', (e) => {
   save();
   renderMode();
 });
+$('#customTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-ctab]');
+  if (!b) return;
+  customTab = b.dataset.ctab;
+  renderMode();
+});
+$('#customBtn').addEventListener('click', () => {
+  $('#customDialog').showModal();
+  document.activeElement?.blur(); // don't pop the keyboard up
+});
+$('#customDialog').addEventListener('close', () => { lastIndex = -1; drawWheel(); });
 
 function renderRestaurants() {
   renderPlaceCatSelect();
@@ -636,6 +684,7 @@ $('#restList').addEventListener('change', (e) => {
   const r = li && state.restaurants.find((x) => x.id === li.dataset.id);
   if (!r) return;
   r.on = e.target.checked;
+  landed = false;
   save();
   drawWheel();
 });
@@ -790,22 +839,33 @@ function dayLabel(d, i) {
 }
 
 function renderWeek() {
-  $('#weekList').innerHTML = nextDays(7).map((d, i) => {
+  const days = nextDays(7);
+  const fmt = (d, o) => d.toLocaleDateString(undefined, o);
+  const last = days[days.length - 1];
+  $('#weekList').dataset.legend = `${fmt(days[0], { month: 'short', day: 'numeric' })} – ${days[0].getMonth() === last.getMonth()
+    ? last.getDate() : fmt(last, { month: 'short', day: 'numeric' })}`;
+  $('#weekList').innerHTML = days.map((d, i) => {
     const k = dayKey(d);
     const v = state.plan[k];
-    let label = 'Tap to plan';
+    let label = 'Nothing planned';
     let cls = 'muted';
-    if (v === '__out') { label = 'Eating out 🍽️'; cls = 'out'; }
+    let empty = true;
+    if (v === '__out') { label = 'Eating out'; cls = ''; empty = false; }
     else if (v) {
       const m = mealById(v);
-      label = m ? esc(m.name) : 'Tap to plan';
-      cls = m ? '' : 'muted';
-      const sides = m ? daySides(k) : [];
-      if (sides.length) label += `<small class="day-sides">+ ${sides.map((x) => esc(x.name)).join(', ')}</small>`;
+      if (m) {
+        label = esc(m.name);
+        cls = '';
+        empty = false;
+        const sides = daySides(k);
+        if (sides.length) label += `<small class="day-sides">+ ${sides.map((x) => esc(x.name)).join(', ')}</small>`;
+      }
     }
-    return `<li><button class="day ${i === 0 ? 'today' : ''}" data-key="${k}" data-i="${i}">
-      <span class="day-name">${dayLabel(d, i)}<small>${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>
-      <span class="day-meal ${cls}">${label}</span>
+    const right = empty ? '<span class="pick-pill">Pick</span>' : i === 0 ? '<span class="led on"></span>' : '';
+    return `<li><button class="day ${i === 0 ? 'today' : ''}" data-key="${k}" data-i="${i}" aria-label="${esc(dayLabel(d, i))}, ${fmt(d, { month: 'long', day: 'numeric' })}">
+      <span class="day-box"><b>${fmt(d, { weekday: 'short' })}</b><i>${d.getDate()}</i></span>
+      <span class="day-body"><span class="day-meal ${cls}">${label}</span></span>
+      ${right}
     </button></li>`;
   }).join('');
 }
@@ -989,11 +1049,22 @@ const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 function mealRow(m, showCuisine = true) {
   const c = showCuisine ? cuisineOf(m) : 'general';
   const tag = c === 'general' ? '' : ` <span class="tag tag-${c}">${esc(CUISINES[c])}</span>`;
+  let meta = '';
+  let planned = '';
+  if (!isSide(m) && !String(m.id).startsWith('s:')) {
+    const prot = proteinsOf(m).map((p) => PROTEINS[p].label);
+    meta = [prot.join(', '), m.time].filter(Boolean).join(' · ');
+    const key = Object.keys(state.plan).sort().find((k) => state.plan[k] === m.id);
+    if (key) {
+      const [y, mo, da] = key.split('-').map(Number);
+      planned = `<span class="planned"><span class="led on"></span>${new Date(y, mo - 1, da).toLocaleDateString(undefined, { weekday: 'short' })}</span>`;
+    }
+  }
   return `<li class="swipe-row" data-id="${esc(m.id)}">
     <button class="swipe-edit" data-edit tabindex="-1" aria-label="Edit ${esc(m.name)}">Edit</button>
     <button class="swipe-del" data-del tabindex="-1" aria-label="Delete ${esc(m.name)}">Delete</button>
     <button class="meal-btn" data-id="${esc(m.id)}" aria-label="Rename ${esc(m.name)}">
-      <strong>${esc(m.name)}${tag}</strong>
+      <span class="meal-main"><strong>${esc(m.name)}${tag}</strong>${meta ? `<small>${esc(meta)}</small>` : ''}</span>${planned}
     </button>
   </li>`;
 }
@@ -1005,7 +1076,8 @@ function nameFilter(input) {
   const words = fold(input.value).split(/\s+/).filter(Boolean);
   return (m) => words.every((w) => fold(m.name).includes(w));
 }
-const noMatch = (input) => `<li class="empty">Nothing matches “${esc(input.value.trim())}”.</li>`;
+const noMatch = (input, sides) => `<li class="empty">Nothing matches “${esc(input.value.trim())}”.
+  <button type="button" class="link-btn" data-findq="${sides ? 'side' : 'meal'}">Search recipe sites</button></li>`;
 
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
@@ -1021,7 +1093,9 @@ function renderMealList() {
     ? groupedHtml(shown, cuisineOf, Object.keys(CUISINES), (k) => (k === 'general' ? 'Other' : CUISINES[k]), true)
     : shown.map((m) => mealRow(m)).join('');
   $('#mealList').innerHTML = html
-    || (all.length ? noMatch(input) : '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>');
+    || (all.length ? noMatch(input, false) : '<li class="empty">No meals yet. Import a recipe or add one yourself.</li>');
+  const n = all.filter(match).length;
+  $('#mealList').dataset.legend = `${n} ${n === 1 ? 'meal' : 'meals'}`;
   openRow = null;
 }
 
@@ -1061,8 +1135,9 @@ function renderSideList() {
     html = shown.map((x) => mealRow(x)).join('');
   }
   $('#sideList').innerHTML = html
-    || (allSaved.length + allStarters.length ? noMatch(input)
+    || (allSaved.length + allStarters.length ? noMatch(input, true)
       : '<li class="empty">No sides yet. Import a recipe or add one yourself.</li>');
+  $('#sideList').dataset.legend = `${shown.length} ${shown.length === 1 ? 'side' : 'sides'}`;
   const n = state.hiddenSides.length;
   $('#sidesHidden').innerHTML = n
     ? `<button id="restoreSides" class="link-btn">Bring back ${n} deleted starter side${n === 1 ? '' : 's'}</button>` : '';
@@ -1405,7 +1480,7 @@ const SEARCH_SITES = [
 const FILTERS = {
   site: SEARCH_SITES.map((x) => ({ id: x.id, label: x.name })),
   diet: [
-    { id: 'vegetarian', label: '🌱 Vegetarian' },
+    { id: 'vegetarian', label: 'Vegetarian' },
     { id: 'vegan', label: '🥕 Vegan' },
   ],
   method: [
@@ -1622,29 +1697,22 @@ function openFind(q, opts = {}) {
   document.activeElement?.blur(); // don't let showModal() bring the keyboard back
 }
 
-// Tapping into a recipe search box starts a fresh search: clear the old words.
-// Only on a tap from outside the box, so tapping to move the cursor still works
-// (and the sheet opening doesn't wipe the query).
-for (const id of ['#findInput', '#findSideInput']) {
-  const input = $(id);
-  input.addEventListener('pointerdown', () => {
-    if (document.activeElement !== input) input.value = '';
+// "Find online" searches the recipe sites for what's typed in the search box above the list.
+function findFromBox(sides) {
+  const input = $(sides ? '#sideFilter' : '#mealFilter');
+  const q = input.value.trim();
+  if (!q && !sides) { input.focus(); toast('Type what you want, then tap Find online'); return; }
+  input.blur();
+  openFind(q, sides ? { sides: true } : {});
+}
+$('#findBtn').addEventListener('click', () => findFromBox(false));
+$('#findSideBtn').addEventListener('click', () => findFromBox(true));
+for (const id of ['#mealList', '#sideList']) {
+  $(id).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-findq]');
+    if (b) findFromBox(b.dataset.findq === 'side');
   });
 }
-
-$('#findForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const q = $('#findInput').value.trim();
-  if (!q) { $('#findInput').focus(); return; } // nothing to search yet
-  $('#findInput').blur();
-  openFind(q);
-});
-
-$('#findSideForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  $('#findSideInput').blur();
-  openFind($('#findSideInput').value.trim(), { sides: true });
-});
 
 $('#findDialog').addEventListener('close', () => {
   searchRun++;
