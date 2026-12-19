@@ -18,6 +18,9 @@
   --radius: 6px;
   --tabbar-h: 70px;
   --ear: 10px;
+  /* Fonts installed on Jake's Mac. iPhones don't have them yet and fall back to the next name. */
+  --mono: "Andale Mono", AndaleMono, ui-monospace, Menlo, monospace;
+  --display: "Ciudad Nueva CAPS", "Helvetica Neue", Helvetica, Arial, sans-serif;
   color-scheme: dark;
 }
 
@@ -105,11 +108,13 @@ textarea { resize: vertical; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand-logo {
   height: 36px; padding: 0 10px; border: 2px solid #fff; border-radius: 7px;
-  display: flex; align-items: center; font-weight: 700; font-size: 18px; letter-spacing: .04em;
+  display: flex; align-items: center; font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: .04em;
 }
 body:not([data-tab="spin"]) .brand-logo, body:not([data-tab="spin"]) #customBtn { display: none; }
-#topTitle { margin: 0; font-style: italic; font-weight: 500; font-size: 20px; letter-spacing: -.01em; white-space: nowrap; }
-body:not([data-tab="spin"]) #topTitle { font-size: 30px; }
+#topTitle { margin: 0; font-family: var(--display); font-weight: 400; font-size: 16px; letter-spacing: .05em; white-space: nowrap; }
+body:not([data-tab="spin"]) #topTitle {
+  font-family: var(--mono); font-size: 30px; letter-spacing: .16em; text-transform: uppercase;
+}
 .topbar-btns { display: flex; align-items: center; }
 
 main { padding: 0 calc(var(--ear) + 14px); max-width: 560px; margin: 0 auto; }
@@ -126,7 +131,7 @@ main { padding: 0 calc(var(--ear) + 14px); max-width: 560px; margin: 0 auto; }
   content: attr(data-legend);
   position: absolute; top: -9px; left: 14px;
   background: var(--bg); padding: 0 8px;
-  font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; line-height: 16px;
+  font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; line-height: 16px;
   color: var(--text);
 }
 .group { margin-top: 24px; padding: 14px 0 0; }
@@ -152,58 +157,56 @@ main { padding: 0 calc(var(--ear) + 14px); max-width: 560px; margin: 0 auto; }
 }
 .segmented button[aria-selected="true"] { color: var(--text); background: transparent; box-shadow: none; }
 
-/* ---------- Wheel ---------- */
-.wheel-wrap {
+/* ---------- Knob and lights ---------- */
+.dial {
   position: relative;
-  width: min(86vw, 340px, 46dvh);
+  width: min(100%, 330px, 42dvh);
   aspect-ratio: 1;
-  margin: 24px auto 0;
+  margin: 16px auto 0;
 }
-#wheel {
-  width: 100%;
-  height: 100%;
-  display: block;
-  touch-action: none;
-  border-radius: 50%;
+.dial-ring { position: absolute; inset: 0; }
+.dial-spot {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 78px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
 }
-.pointer {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 22px;
-  height: 18px;
-  margin-left: -11px;
-  background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  z-index: 2;
-  transform-origin: 50% 0;
+.dial-name {
+  font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  line-height: 1.1; color: var(--muted);
 }
-.pointer.flick { animation: flick .12s ease-out; }
-@keyframes flick {
-  0% { transform: rotate(0); }
-  40% { transform: rotate(-14deg); }
-  100% { transform: rotate(0); }
+.dial-spot.on .dial-name { color: #fff; }
+.dial-empty {
+  position: absolute; left: 0; right: 0; bottom: 8%; margin: 0; text-align: center;
+  font-family: var(--mono); font-size: 13px; color: var(--muted);
 }
-/* The Spin button is the knob in the middle of the wheel */
+/* The Spin button is the knob in the middle of the ring */
 .knob {
   position: absolute; left: 50%; top: 50%;
-  width: 28%; aspect-ratio: 1; margin: 0; padding: 14% 0 0;
+  width: 41.2%; aspect-ratio: 1; min-height: 0; margin: 0; padding: 0;
   transform: translate(-50%, -50%);
   border: 0; border-radius: 50%;
   background: radial-gradient(circle at 35% 28%, #3C3C3C, #141414 62%);
-  box-shadow: 0 0 0 2px #0A0A0A, 0 0 0 3px #B9C2D8;
-  color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
-  z-index: 3;
+  box-shadow: 0 0 0 3px var(--black), 0 0 0 4px #B9C2D8, 0 8px 18px rgba(0, 0, 0, .4);
+  color: #fff; z-index: 3;
 }
 .knob:active { transform: translate(-50%, -50%) scale(.96); }
-.knob::before {
-  content: ""; position: absolute; left: 50%; top: 9%; width: 3px; height: 20%; margin-left: -1.5px;
+.knob-rotor { position: absolute; inset: 0; border-radius: 50%; }
+.knob-rotor::before {
+  content: ""; position: absolute; left: 50%; top: 7%; width: 4px; height: 23.5%; margin-left: -2px;
   border-radius: 2px; background: #fff;
 }
+.knob-label {
+  position: relative; font-family: var(--mono); font-size: 18px; font-weight: 400; letter-spacing: .07em;
+  text-transform: uppercase;
+}
 
-.hint { text-align: center; color: var(--muted); font-size: 13px; letter-spacing: .04em; margin: 14px 0 0; min-height: 1.2em; }
-
-.readout { padding: 20px 16px 14px; margin-top: 22px; }
+/* The Result display: a black screen */
+.readout {
+  margin-top: 22px; padding: 12px 16px 14px; border-radius: 8px;
+  background: var(--black); box-shadow: inset 0 0 0 1px #2A2A2A, inset 0 2px 8px rgba(0, 0, 0, .6);
+}
+.readout-label {
+  font-family: var(--mono); font-size: 13px; font-weight: 800; letter-spacing: .16em; color: #D1D1D1; margin-bottom: 6px;
+}
 .readout-btn {
   width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
   border: 0; padding: 0; min-height: 54px; background: transparent;
@@ -212,7 +215,24 @@ main { padding: 0 calc(var(--ear) + 14px); max-width: 560px; margin: 0 auto; }
 .readout-btn .led { width: 10px; height: 10px; }
 .readout-text { min-width: 0; display: flex; flex-direction: column; }
 .readout-kick { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.readout-name { font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; margin-top: 2px; overflow-wrap: anywhere; }
+.readout-name {
+  font-family: var(--mono); font-size: 26px; font-weight: 400; line-height: 1.15; letter-spacing: -.01em; margin-top: 2px;
+  text-transform: capitalize; color: #fff;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.readout-name.done { color: var(--accent); }
+
+/* Under the Result display: the hint before a spin, two buttons after one */
+.spin-actions { display: flex; gap: 10px; align-items: center; min-height: 48px; margin-top: 14px; }
+.spin-actions .hint { margin: 0; flex: 1; text-align: left; }
+.spin-actions button {
+  height: 48px; min-height: 48px; padding: 0 18px; border-radius: var(--radius);
+  font-family: var(--mono); font-size: 15px; letter-spacing: .11em; text-transform: uppercase;
+}
+.spin-actions .primary { flex: 1; font-weight: 700; }
+.spin-actions .secondary { border-color: #fff; font-weight: 600; letter-spacing: .12em; }
+
+.hint { text-align: center; color: var(--muted); font-family: var(--mono); font-size: 13px; letter-spacing: .04em; margin: 14px 0 0; min-height: 1.2em; }
 
 /* ---------- Panels & lists ---------- */
 .panel {
@@ -678,3 +698,13 @@ select { -webkit-appearance: none; appearance: none; padding-right: 28px; min-he
 #customDialog .panel { margin-top: 14px; }
 #customDialog .list li { min-height: 50px; }
 #customDialog .footnote { margin-top: 12px; }
+
+/* ---------- Fonts from the style picker (2026-12-19) ---------- */
+#modeSwitch button { font-family: var(--mono); font-size: 20px; font-weight: 400; letter-spacing: .04em; }
+.sort-switch button, .two-btns button, .search-row input { font-family: var(--mono); }
+.meal-btn strong, .day-meal { font-family: var(--mono); text-transform: capitalize; }
+.meal-btn small, .day-sides { font-family: var(--mono); text-transform: lowercase; }
+.pick-pill, #shopBtn, .search-row .add-btn { font-family: var(--display); }
+/* Keep a box's label above its first row, with a little room under it (as in the picker) */
+.group[data-legend]::before { z-index: 1; }
+.list.meals.group { padding-top: 8px; }

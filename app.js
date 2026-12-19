@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 34; // keep in step with CACHE in sw.js
+const APP_VERSION = 35; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -61,7 +61,7 @@ function defaults() {
     hiddenSides: [],   // starter side ids ("s:...") deleted from the Sides tab
     shopChecked: {},   // { lowercased ingredient: true }
     sound: true,
-    wheelMode: 'out',  // 'out' | 'home'
+    wheelMode: 'home', // 'out' | 'home'
     mealSort: 'az',    // My Meals order: 'az' | 'cuisine' | 'new'
     sideSort: 'az',    // Sides tab order: 'az' | 'cuisine' | 'type' | 'mine'
     findFilters: { site: '', diet: '', method: '' },
@@ -112,13 +112,13 @@ prunePlan();
 save();
 
 /* ================= Tabs ================= */
-const TAB_TITLES = { spin: 'dinner spinner', week: 'this week', library: 'my meals', sides: 'sides' };
+const TAB_TITLES = { spin: 'Dinner spinner', week: 'this week', library: 'my meals', sides: 'sides' };
 function showTab(tab) {
   document.body.dataset.tab = tab;
   $('#topTitle').textContent = TAB_TITLES[tab] || '';
   $$('.view').forEach((v) => { v.hidden = v.id !== `view-${tab}`; });
   $$('.tabbar button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  if (tab === 'spin') { renderSpinFilters(); resizeWheel(); }
+  if (tab === 'spin') { renderSpinFilters(); drawWheel(); }
   if (tab === 'week' || tab === 'library' || tab === 'sides') renderMeals();
   window.scrollTo(0, 0);
 }
@@ -175,30 +175,19 @@ $('#soundBtn').addEventListener('click', () => {
 });
 
 /* ================= Wheel ================= */
-const COLORS = [
-  { bg: '#1F4EB4', fg: '#FFFFFF' },
-  { bg: '#1A459F', fg: '#FFFFFF' },
-];
-const CREAM = '#EFE6D0';
-const HINT = 'Turn the knob or flick the wheel';
-const WHEEL_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-let landed = false;   // the wheel has stopped on a winner, so its slice is lit
-
-const canvas = $('#wheel');
-const ctx = canvas.getContext('2d');
-let rotation = 0;     // radians
-let velocity = 0;     // radians per ms
+// A knob in a ring of red lights. Up to RING_MAX choices get one light each, with the name under it.
+// With more choices the ring has RING_MAX unnamed lights and the knob steps through every choice
+// like a radio tuner, showing each name in the Result box as it passes.
+const RING_MAX = 12;
+const RING_R = 118 / 300;    // light distance from the center, as a share of the ring's width
+const SPIN_SECONDS = 4;
+const HINT = 'Tap the knob to spin';
 let spinning = false;
-let dragging = false;
-let rafId = 0;
-let lastAngle = 0;
-let samples = [];
-let dragTravel = 0;
-let lastIndex = -1;
-
-const FRICTION = 0.9984;     // velocity multiplier per ms
-const STOP_SPEED = 0.00012;  // rad/ms
-const MIN_FLICK = 0.003;     // below this a release doesn't spin
+let landed = false;   // stopped on a winner, so its light stays lit
+let litIndex = -1;    // the choice whose light is on while spinning or after landing
+let knobDeg = 0;      // the knob's pointer angle, clockwise from the top
+let spinTimer = 0;
+let lastIndex = -1;   // last light passed, for the tick sound
 
 /* --- Wheel filters (Cook at Home): main protein and cuisine. Plain rules, no AI. --- */
 const PROTEINS = {
@@ -282,224 +271,125 @@ function wheelItems() {
   return state.restaurants.filter((r) => r.on).map((r) => ({ id: r.id, name: r.name }));
 }
 
-function resizeWheel() {
-  const size = canvas.clientWidth;
-  if (!size) return;
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.round(size * dpr);
-  canvas.height = Math.round(size * dpr);
-  drawWheel();
-}
-
-function colorFor(i, n) {
-  // Slices alternate two blues; with an odd count the last one swaps so it doesn't match the first.
-  let c = i % COLORS.length;
-  if (n > 1 && n % 2 === 1 && i === n - 1) c = 1;
-  return COLORS[c];
-}
-
-function fitText(text, maxWidth) {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(t + '…').width > maxWidth) t = t.slice(0, -1);
-  return t + '…';
-}
+const ringSize = (n) => (n > RING_MAX ? RING_MAX : n);
+const lightOf = (i, n) => (n > RING_MAX ? Math.floor((i * RING_MAX) / n) : i);
+const shortName = (s) => (s.length > 10 ? s.slice(0, 9) + '…' : s);
+const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function drawWheel() {
   const items = wheelItems();
   const n = items.length;
-  const w = canvas.width;
-  const r = w / 2;
-  const dpr = window.devicePixelRatio || 1;
-  ctx.clearRect(0, 0, w, w);
-
-  // Black bezel with tick marks
-  ctx.beginPath();
-  ctx.arc(r, r, r, 0, TAU);
-  ctx.fillStyle = '#0E0E0E';
-  ctx.fill();
-  ctx.strokeStyle = '#CBD3E6';
-  for (let t = 0; t < 48; t++) {
-    const a = (t / 48) * TAU;
-    const long = t % 6 === 0;
-    ctx.lineWidth = (long ? 2 : 1.2) * dpr;
-    ctx.beginPath();
-    ctx.moveTo(r + Math.cos(a) * r * (long ? 0.915 : 0.935), r + Math.sin(a) * r * (long ? 0.915 : 0.935));
-    ctx.lineTo(r + Math.cos(a) * r * 0.97, r + Math.sin(a) * r * 0.97);
-    ctx.stroke();
-  }
-  const d = r * 0.88; // radius of the disc inside the bezel
-
-  if (n === 0) {
-    ctx.fillStyle = '#1A459F';
-    ctx.beginPath();
-    ctx.arc(r, r, d, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `600 ${15 * dpr}px ${WHEEL_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(state.wheelMode !== 'home' ? 'Add some restaurants'
-      : mains().length ? 'No meals match' : 'Add meals first', r, r * 1.5);
+  const ring = $('#dialRing');
+  $('#knobLabel').textContent = spinning ? '…' : 'Spin';
+  if (!n) {
+    ring.innerHTML = `<p class="dial-empty">${state.wheelMode !== 'home' ? 'Add some restaurants'
+      : mains().length ? 'No meals match' : 'Add meals first'}</p>`;
     return;
   }
-
-  const arc = TAU / n;
-  const fontPx = Math.max(10, Math.min(16, 190 / n + 5)) * dpr;
-  const lit = landed && !spinning && !dragging ? indexUnderPointer(n) : -1;
-
-  ctx.save();
-  ctx.translate(r, r);
-  ctx.rotate(rotation);
-  for (let i = 0; i < n; i++) {
-    const { bg, fg } = colorFor(i, n);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, d, i * arc, (i + 1) * arc);
-    ctx.closePath();
-    ctx.fillStyle = i === lit ? CREAM : bg;
-    ctx.fill();
-    if (n > 1) {
-      ctx.strokeStyle = 'rgba(255,255,255,.6)';
-      ctx.lineWidth = 1 * dpr;
-      ctx.stroke();
-    }
-
-    ctx.save();
-    ctx.rotate(i * arc + arc / 2);
-    ctx.fillStyle = i === lit ? '#1A1A1A' : fg;
-    ctx.font = `600 ${fontPx}px ${WHEEL_FONT}`;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(fitText(items[i].name.toUpperCase(), d * 0.58), d - 14 * dpr, 0);
-    ctx.restore();
+  const m = ringSize(n);
+  const tuner = n > RING_MAX;
+  const on = (spinning && tuner) || landed ? lightOf(litIndex, n) : -1;
+  let html = '';
+  for (let i = 0; i < m; i++) {
+    const a = (i / m) * TAU;
+    const x = 50 + RING_R * 100 * Math.sin(a);
+    const y = 50 - RING_R * 100 * Math.cos(a);
+    html += `<div class="dial-spot${i === on ? ' on' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
+      <span class="led${i === on ? ' on' : ''}"></span>${tuner ? '' : `<span class="dial-name">${esc(shortName(items[i].name))}</span>`}</div>`;
   }
-  ctx.restore();
-  ctx.beginPath();
-  ctx.arc(r, r, d, 0, TAU);
-  ctx.strokeStyle = 'rgba(255,255,255,.7)';
-  ctx.lineWidth = 1 * dpr;
-  ctx.stroke();
+  ring.innerHTML = html;
 }
 
-// Which slice is under the pointer (top of the wheel)?
-function indexUnderPointer(n) {
-  const arc = TAU / n;
-  const a = (((-Math.PI / 2 - rotation) % TAU) + TAU) % TAU;
-  return Math.min(n - 1, Math.floor(a / arc));
+function setKnob(deg, seconds, easing) {
+  const rotor = $('#knobRotor');
+  rotor.style.transition = seconds ? `transform ${seconds}s ${easing}` : 'none';
+  rotor.style.transform = `rotate(${deg}deg)`;
+  knobDeg = deg;
 }
 
-function checkTick() {
-  const n = wheelItems().length;
-  if (!n) return;
-  const idx = indexUnderPointer(n);
-  if (idx !== lastIndex) {
-    if (lastIndex !== -1) {
-      tickSound();
-      const p = $('#pointer');
-      p.classList.remove('flick');
-      void p.offsetWidth; // restart animation
-      p.classList.add('flick');
-    }
-    lastIndex = idx;
-  }
+// The knob's angle right now, part way through its turn, for the tick sound.
+function knobNow() {
+  const t = getComputedStyle($('#knobRotor')).transform;
+  if (!t || t === 'none') return 0;
+  const mx = new DOMMatrix(t);
+  return (Math.atan2(mx.b, mx.a) * 180) / Math.PI;
 }
 
-function angleAt(e) {
-  const rect = canvas.getBoundingClientRect();
-  return Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
-}
-
-function startSpin(v) {
-  velocity = v;
+function startSpin() {
+  const items = wheelItems();
+  const n = items.length;
+  if (!n || spinning) return;
+  const winner = Math.floor(Math.random() * n);
+  const m = ringSize(n);
+  const step = 360 / m;
   spinning = true;
   landed = false;
-  setReadout(null, 'Deciding', '…');
+  clearTimeout(spinTimer);
+  setReadout(null, '', '…');
   $('#wheelHint').textContent = 'Spinning…';
-  let last = performance.now();
-  cancelAnimationFrame(rafId);
-  const step = (now) => {
-    const dt = Math.min(now - last, 50);
-    last = now;
-    rotation += velocity * dt;
-    // A bit more drag at low speed for a natural settle.
-    const f = Math.abs(velocity) < 0.004 ? FRICTION - 0.0006 : FRICTION;
-    velocity *= Math.pow(f, dt);
+  if (reduceMotion()) {
+    litIndex = winner;
+    setKnob(lightOf(winner, n) * step, 0);
+    spinTimer = setTimeout(finishSpin, 30);
     drawWheel();
-    checkTick();
-    if (Math.abs(velocity) < STOP_SPEED) {
-      spinning = false;
-      finishSpin();
-      return;
-    }
-    rafId = requestAnimationFrame(step);
+    return;
+  }
+  if (n <= RING_MAX) {
+    // One long turn that eases to a stop on the winner's light.
+    litIndex = winner;
+    drawWheel();
+    setKnob(Math.ceil(knobDeg / 360) * 360 + 360 * 5 + winner * step, SPIN_SECONDS, 'cubic-bezier(.12,.6,.1,1)');
+    lastIndex = -1;
+    // A timer ends the spin, so it still ends if the phone pauses animations (app in the background).
+    spinTimer = setTimeout(finishSpin, SPIN_SECONDS * 1000 + 100);
+    const watch = () => {
+      if (!spinning) return;
+      const deg = (knobNow() + 360) % 360;
+      const at = Math.round(deg / step) % m;
+      if (at !== lastIndex) { if (lastIndex !== -1) tickSound(); lastIndex = at; }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+    return;
+  }
+  // Tuner: step through the choices, fast then slowing, and stop on the winner. It takes about
+  // SPIN_SECONDS however long the list is.
+  let k = litIndex >= 0 && litIndex < n ? litIndex : 0;
+  let steps = (((winner - k) % n) + n) % n;
+  while (steps < 36) steps += n;
+  const timeAt = (i) => SPIN_SECONDS * 1000 * (1 - Math.pow(1 - i / steps, 0.7));
+  let turns = Math.floor(knobDeg / 360);
+  let i = 0;
+  const tick = () => {
+    i += 1;
+    k += 1;
+    if (k >= n) { k = 0; turns += 1; }
+    litIndex = k;
+    const wait = i < steps ? timeAt(i + 1) - timeAt(i) : 0;
+    setKnob(turns * 360 + lightOf(k, n) * step, Math.max(0.05, Math.min(wait, 300) / 1000), 'linear');
+    $('#tonightName').textContent = items[k].name;
+    if (wait >= 30 || i === steps) tickSound();
+    drawWheel();
+    if (i < steps) spinTimer = setTimeout(tick, wait);
+    else finishSpin();
   };
-  rafId = requestAnimationFrame(step);
+  litIndex = k;
+  drawWheel();
+  spinTimer = setTimeout(tick, timeAt(1));
 }
 
 function finishSpin() {
-  rotation %= TAU;
   const items = wheelItems();
-  if (!items.length) return;
-  const winner = items[indexUnderPointer(items.length)];
+  spinning = false;
+  if (!items.length || litIndex < 0 || litIndex >= items.length) { drawWheel(); return; }
+  const winner = items[litIndex];
   landed = true;
   drawWheel();
   $('#wheelHint').textContent = HINT;
   dingSound();
   if (navigator.vibrate) navigator.vibrate(40);
-  showResult(winner);
+  setReadout(winner, state.wheelMode === 'home' ? '' : 'I’m craving');
 }
-
-canvas.addEventListener('pointerdown', (e) => {
-  if (!wheelItems().length) return;
-  unlockAudio();
-  cancelAnimationFrame(rafId);
-  spinning = false;
-  landed = false;
-  dragging = true;
-  canvas.setPointerCapture(e.pointerId);
-  lastAngle = angleAt(e);
-  dragTravel = 0;
-  samples = [{ t: performance.now(), rot: rotation }];
-});
-
-canvas.addEventListener('pointermove', (e) => {
-  if (!dragging) return;
-  const a = angleAt(e);
-  let d = a - lastAngle;
-  if (d > Math.PI) d -= TAU;
-  if (d < -Math.PI) d += TAU;
-  rotation += d;
-  dragTravel += Math.abs(d);
-  lastAngle = a;
-  const now = performance.now();
-  samples.push({ t: now, rot: rotation });
-  while (samples.length > 2 && now - samples[0].t > 100) samples.shift();
-  drawWheel();
-  checkTick();
-});
-
-function endDrag() {
-  if (!dragging) return;
-  dragging = false;
-  const now = performance.now();
-  const first = samples[0];
-  const last = samples[samples.length - 1];
-  const dt = Math.max(last.t - first.t, 1);
-  let v = (last.rot - first.rot) / dt;
-  // If the finger paused before lifting, there's no flick.
-  if (now - last.t > 80) v = 0;
-
-  if (Math.abs(v) < MIN_FLICK) {
-    $('#wheelHint').textContent = dragTravel < 0.05 ? HINT : 'Give it a harder flick!';
-    return;
-  }
-  // Keep every spin lively but not endless, with a little randomness.
-  const speed = Math.min(Math.max(Math.abs(v), 0.018), 0.06) * (0.9 + Math.random() * 0.2);
-  startSpin(Math.sign(v) * speed);
-}
-canvas.addEventListener('pointerup', endDrag);
-canvas.addEventListener('pointercancel', endDrag);
 
 $('#spinBtn').addEventListener('click', () => {
   if (!wheelItems().length) {
@@ -509,29 +399,38 @@ $('#spinBtn').addEventListener('click', () => {
   }
   if (spinning) return;
   unlockAudio();
-  startSpin(0.035 + Math.random() * 0.02);
+  startSpin();
 });
 
-if ('ResizeObserver' in window) new ResizeObserver(resizeWheel).observe(canvas);
-window.addEventListener('resize', resizeWheel);
-
 /* ================= Result ================= */
-/* The TONIGHT readout under the wheel: shows the last result; tap it to reopen the choices. */
+/* The Result box under the knob shows the last result; tap it to reopen the choices.
+   Under it: the hint before a spin, and two buttons after one. */
 let lastResult = null;
 function setReadout(item, kick, name) {
   const out = state.wheelMode !== 'home';
   lastResult = item;
-  $('#tonightKick').textContent = kick || (out ? 'Eating out?' : 'Cooking?');
-  $('#tonightName').textContent = name || (item ? item.name : 'Turn to decide');
+  $('#tonightKick').textContent = kick || '';
+  $('#tonightName').textContent = name || (item ? item.name : '');
+  $('#tonightName').classList.toggle('done', !!item);
   $('#tonightLed').classList.toggle('on', !!item);
+  $('#resMain').textContent = out ? 'See my places' : 'Plan';
+  $('#resAlt').textContent = out ? 'Skip' : 'Sides';
+  $('#resMain').hidden = !item;
+  $('#resAlt').hidden = !item;
+  $('#wheelHint').hidden = !!item;
 }
 $('#tonight').addEventListener('click', () => {
   if (lastResult) showResult(lastResult);
   else $('#spinBtn').click();
 });
+// Plan / See my places: the choices popup. Sides: the Sides tab. Skip: spin again.
+$('#resMain').addEventListener('click', () => { if (lastResult) showResult(lastResult); });
+$('#resAlt').addEventListener('click', () => {
+  if (state.wheelMode === 'home') showTab('sides');
+  else $('#spinBtn').click();
+});
 
 function showResult(item) {
-  setReadout(item, state.wheelMode === 'home' ? 'Tonight we cook' : 'Tonight we eat');
   const dlg = $('#resultDialog');
   $('#resultName').textContent = item.name;
   const actions = [];

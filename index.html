@@ -16,7 +16,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-logo" aria-hidden="true">DS</span><h1 id="topTitle">dinner spinner</h1></div>
+    <div class="brand"><span class="brand-logo" aria-hidden="true">DS</span><h1 id="topTitle">Dinner spinner</h1></div>
     <div class="topbar-btns">
       <button id="customBtn" class="icon-btn" aria-label="Customize wheel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
       <button id="houseBtn" class="icon-btn" aria-label="Share with household"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5M15.5 14.4c2.6-.3 4.4 1.2 5 4.1"/></svg></button>
@@ -28,22 +28,27 @@
     <!-- SPIN TAB -->
     <section id="view-spin" class="view">
       <div class="segmented" id="modeSwitch" data-legend="Mode">
-        <button data-mode="out">Eat out</button>
-        <button data-mode="home">Cook at home</button>
+        <button data-mode="home">Cook</button>
+        <button data-mode="out">Go out</button>
       </div>
 
-      <div class="wheel-wrap">
-        <div id="pointer" class="pointer" aria-hidden="true"></div>
-        <canvas id="wheel" aria-label="Dinner wheel. Swipe to spin."></canvas>
-        <button id="spinBtn" class="knob" aria-label="Spin">Spin</button>
+      <div class="dial">
+        <div id="dialRing" class="dial-ring" aria-hidden="true"></div>
+        <button id="spinBtn" class="knob" aria-label="Spin"><span id="knobRotor" class="knob-rotor"></span><span id="knobLabel" class="knob-label">Spin</span></button>
       </div>
-      <p class="hint" id="wheelHint">Turn the knob or flick the wheel</p>
 
-      <div class="group readout" data-legend="Tonight">
+      <div class="readout">
+        <div class="readout-label">Result:</div>
         <button type="button" id="tonight" class="readout-btn">
           <span class="led" id="tonightLed"></span>
           <span class="readout-text"><span id="tonightKick" class="readout-kick"></span><span id="tonightName" class="readout-name"></span></span>
         </button>
+      </div>
+
+      <div class="spin-actions">
+        <p class="hint" id="wheelHint">Tap the knob to spin</p>
+        <button type="button" id="resMain" class="primary" hidden>Plan</button>
+        <button type="button" id="resAlt" class="secondary" hidden>Sides</button>
       </div>
     </section>
 
