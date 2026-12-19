@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 40; // keep in step with CACHE in sw.js
+const APP_VERSION = 41; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -287,15 +287,15 @@ function drawWheel() {
     return;
   }
   const m = ringSize(n);
-  const tuner = n > RING_MAX;
-  const on = (spinning && tuner) || landed ? lightOf(litIndex, n) : -1;
+  const named = n <= RING_MAX; // a short list prints each name around the knob
+  const on = spinning || landed ? lightOf(litIndex, n) : -1;
   let html = '';
   for (let i = 0; i < m; i++) {
     const a = (i / m) * TAU;
     const x = 50 + RING_R * 100 * Math.sin(a);
     const y = 50 - RING_R * 100 * Math.cos(a);
     html += `<div class="dial-spot${i === on ? ' on' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
-      <span class="led${i === on ? ' on' : ''}"></span>${tuner ? '' : `<span class="dial-name">${esc(shortName(items[i].name))}</span>`}</div>`;
+      <span class="led${i === on ? ' on' : ''}"></span>${!named ? '' : `<span class="dial-name">${esc(shortName(items[i].name))}</span>`}</div>`;
   }
   ring.innerHTML = html;
 }
@@ -334,26 +334,8 @@ function startSpin() {
     drawWheel();
     return;
   }
-  if (n <= RING_MAX) {
-    // One long turn that eases to a stop on the winner's light.
-    litIndex = winner;
-    drawWheel();
-    setKnob(Math.ceil(knobDeg / 360) * 360 + 360 * 3 + winner * step, SPIN_SECONDS, 'cubic-bezier(.12,.6,.1,1)');
-    lastIndex = -1;
-    // A timer ends the spin, so it still ends if the phone pauses animations (app in the background).
-    spinTimer = setTimeout(finishSpin, SPIN_SECONDS * 1000 + 100);
-    const watch = () => {
-      if (!spinning) return;
-      const deg = (knobNow() + 360) % 360;
-      const at = Math.round(deg / step) % m;
-      if (at !== lastIndex) { if (lastIndex !== -1) tickSound(); lastIndex = at; }
-      requestAnimationFrame(watch);
-    };
-    requestAnimationFrame(watch);
-    return;
-  }
-  // Tuner: step through the choices, fast then slowing, and stop on the winner. It takes about
-  // SPIN_SECONDS however long the list is.
+  // Step through the choices (a light for each), fast then slowing, and stop on the winner. Short and
+  // long lists take about SPIN_SECONDS and run at the same pace.
   let k = litIndex >= 0 && litIndex < n ? litIndex : 0;
   let steps = (((winner - k) % n) + n) % n;
   while (steps < 36) steps += n;
