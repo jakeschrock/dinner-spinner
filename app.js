@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 41; // keep in step with CACHE in sw.js
+const APP_VERSION = 42; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -181,6 +181,7 @@ $('#soundBtn').addEventListener('click', () => {
 const RING_MAX = 12;
 const RING_R = 118 / 300;    // light distance from the center, as a share of the ring's width
 const SPIN_SECONDS = 2.5;
+const SPIN_TURNS = 3;        // full turns of the knob per spin, the same for Cook and Go out
 const HINT = 'Tap the knob to spin';
 let spinning = false;
 let landed = false;   // stopped on a winner, so its light stays lit
@@ -334,28 +335,33 @@ function startSpin() {
     drawWheel();
     return;
   }
-  // Step through the choices (a light for each), fast then slowing, and stop on the winner. Short and
-  // long lists take about SPIN_SECONDS and run at the same pace.
-  let k = litIndex >= 0 && litIndex < n ? litIndex : 0;
-  let steps = (((winner - k) % n) + n) % n;
-  while (steps < 36) steps += n;
+  // Step light by light, fast then slowing, and stop on the winner's light. The knob always makes
+  // SPIN_TURNS full turns plus the way to the winner in about SPIN_SECONDS, so Cook and Go out turn
+  // at the same speed however many choices they have. Each light shows one name: with more choices
+  // than lights, a random one of the choices on that light (the winner on the last one).
+  const onLight = (l) => items.map((_, j) => j).filter((j) => lightOf(j, n) === l);
+  const pick = (l) => { const js = onLight(l); return js[Math.floor(Math.random() * js.length)]; };
+  const goal = lightOf(winner, n);
+  let l = litIndex >= 0 && litIndex < n ? lightOf(litIndex, n) : 0;
+  const steps = SPIN_TURNS * m + (((goal - l) % m) + m) % m;
   const timeAt = (i) => SPIN_SECONDS * 1000 * (1 - Math.pow(1 - i / steps, 0.85));
   let turns = Math.floor(knobDeg / 360);
   let i = 0;
   const tick = () => {
     i += 1;
-    k += 1;
-    if (k >= n) { k = 0; turns += 1; }
-    litIndex = k;
+    l += 1;
+    if (l >= m) { l = 0; turns += 1; }
+    litIndex = i === steps ? winner : pick(l);
     const wait = i < steps ? timeAt(i + 1) - timeAt(i) : 0;
-    setKnob(turns * 360 + lightOf(k, n) * step, Math.max(0.05, Math.min(wait, 300) / 1000), 'linear');
-    $('#tonightName').textContent = items[k].name;
+    const move = wait || timeAt(steps) - timeAt(steps - 1); // the last move takes as long as the one before
+    setKnob(turns * 360 + l * step, Math.max(0.05, move / 1000), 'linear');
+    $('#tonightName').textContent = items[litIndex].name;
     if (wait >= 30 || i === steps) tickSound();
     drawWheel();
     if (i < steps) spinTimer = setTimeout(tick, wait);
     else finishSpin();
   };
-  litIndex = k;
+  litIndex = onLight(l)[0];
   drawWheel();
   spinTimer = setTimeout(tick, timeAt(1));
 }
