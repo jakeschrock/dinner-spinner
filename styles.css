@@ -108,9 +108,27 @@ textarea { resize: vertical; }
   padding: calc(env(safe-area-inset-top) + 14px) calc(var(--ear) + 12px) 6px;
 }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.brand-logo {
-  width: 44px; height: 44px; padding: 0; border: 1px solid var(--rule); border-radius: 6px;
-  display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: .04em;
+/* The logo: a small copy of the Spin knob inside a ring of 8 lights, one lit */
+.brand-logo { position: relative; width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
+.brand-logo i {
+  position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%;
+  background: var(--led-off); transform: rotate(calc(var(--i) * 45deg)) translateY(-20px);
+}
+.brand-logo i.on { background: var(--led-on); box-shadow: 0 0 4px 1px rgba(255, 82, 66, .85); }
+.brand-knob {
+  position: relative; width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #1F1F1F, #161616 100%);
+  box-shadow: 0 0 0 .66px var(--black), 0 0 0 1px #B9C2D8, 0 2px 5px rgba(0, 0, 0, .4),
+    inset 1px 1px 1px -.5px rgba(255, 255, 255, .2), inset -1px -1px 1px -.5px rgba(0, 0, 0, .55);
+  transform: rotate(45deg);
+}
+.brand-knob::after {
+  content: ""; position: absolute; inset: 6%; border-radius: 50%;
+  border: 1px solid transparent; border-top-color: rgba(0, 0, 0, .3); border-left-color: rgba(0, 0, 0, .3);
+  border-bottom-color: rgba(255, 255, 255, .1); border-right-color: rgba(255, 255, 255, .1);
+}
+.brand-knob::before {
+  content: ""; position: absolute; left: 50%; top: 7%; width: 2px; height: 26%; margin-left: -1px; border-radius: 1px; background: #fff;
 }
 body:not([data-tab="spin"]) .brand-logo, body:not([data-tab="spin"]) #customBtn { display: none; }
 #topTitle { margin: 0; font-family: var(--display); font-weight: 400; font-size: 16px; letter-spacing: .05em; white-space: nowrap; }
