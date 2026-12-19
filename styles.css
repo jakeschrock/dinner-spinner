@@ -1,3 +1,5 @@
+@font-face { font-family: "Ciudad Nueva CAPS"; src: url("fonts/CiudadNuevaCAPS.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+
 /* Rack look: a flat blue panel, white silkscreen type, ruled boxes, red LEDs, cream buttons. */
 :root {
   --bg: #1F4EB4;            /* panel */
@@ -18,7 +20,7 @@
   --radius: 6px;
   --tabbar-h: 70px;
   --ear: 10px;
-  /* Fonts installed on Jake's Mac. iPhones don't have them yet and fall back to the next name. */
+  /* Ciudad Nueva CAPS is bundled in fonts/ so it shows on the iPhone too. Andale Mono is only on Jake's Mac; iPhones fall back. */
   --mono: "Andale Mono", AndaleMono, ui-monospace, Menlo, monospace;
   --display: "Ciudad Nueva CAPS", "Helvetica Neue", Helvetica, Arial, sans-serif;
   color-scheme: dark;

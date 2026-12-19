@@ -2,7 +2,7 @@
 // Online: always get the latest files from the network (and save a copy).
 // Offline, or the network is very slow: use the saved copy.
 // Bump CACHE (and APP_VERSION in app.js) when you change files.
-const CACHE = 'dinner-spinner-v35';
+const CACHE = 'dinner-spinner-v36';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './sides.js',
   './app.js',
   './manifest.webmanifest',
+  './fonts/CiudadNuevaCAPS.ttf',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
