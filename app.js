@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 38; // keep in step with CACHE in sw.js
+const APP_VERSION = 39; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -180,7 +180,7 @@ $('#soundBtn').addEventListener('click', () => {
 // like a radio tuner, showing each name in the Result box as it passes.
 const RING_MAX = 12;
 const RING_R = 118 / 300;    // light distance from the center, as a share of the ring's width
-const SPIN_SECONDS = 4;
+const SPIN_SECONDS = 2.5;
 const HINT = 'Tap the knob to spin';
 let spinning = false;
 let landed = false;   // stopped on a winner, so its light stays lit
@@ -388,7 +388,7 @@ function finishSpin() {
   $('#wheelHint').textContent = HINT;
   dingSound();
   if (navigator.vibrate) navigator.vibrate(40);
-  setReadout(winner, state.wheelMode === 'home' ? '' : 'I’m craving');
+  setReadout(winner, '');
 }
 
 $('#spinBtn').addEventListener('click', () => {

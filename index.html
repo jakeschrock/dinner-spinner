@@ -38,7 +38,6 @@
       </div>
 
       <div class="readout">
-        <div class="readout-label">Result:</div>
         <button type="button" id="tonight" class="readout-btn">
           <span class="led" id="tonightLed"></span>
           <span class="readout-text"><span id="tonightKick" class="readout-kick"></span><span id="tonightName" class="readout-name"></span></span>
@@ -63,7 +62,7 @@
     <!-- MY MEALS TAB -->
     <section id="view-library" class="view" hidden>
       <div class="search-row">
-        <input id="mealFilter" class="list-filter" type="search" placeholder="Search meals, or find a new recipe" autocomplete="off" aria-label="Search my meals" enterkeyhint="search">
+        <input id="mealFilter" class="list-filter" type="search" autocomplete="off" aria-label="Search my meals" enterkeyhint="search">
         <button id="newMealBtn" class="primary add-btn" aria-label="Add a meal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
       <div class="segmented sort-switch" id="mealSort" role="group" aria-label="Sort meals" data-legend="Sort">
@@ -81,7 +80,7 @@
     <!-- SIDES TAB -->
     <section id="view-sides" class="view" hidden>
       <div class="search-row">
-        <input id="sideFilter" class="list-filter" type="search" placeholder="Search sides, or find a new one" autocomplete="off" aria-label="Search my sides" enterkeyhint="search">
+        <input id="sideFilter" class="list-filter" type="search" autocomplete="off" aria-label="Search my sides" enterkeyhint="search">
         <button id="newSideBtn" class="primary add-btn" aria-label="Add a side"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
       <div class="segmented sort-switch" id="sideSort" role="group" aria-label="Sort sides" data-legend="Sort">
