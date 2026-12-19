@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 43; // keep in step with CACHE in sw.js
+const APP_VERSION = 44; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -355,7 +355,7 @@ function startSpin() {
     const wait = i < steps ? timeAt(i + 1) - timeAt(i) : 0;
     const move = wait || timeAt(steps) - timeAt(steps - 1); // the last move takes as long as the one before
     setKnob(turns * 360 + l * step, Math.max(0.05, move / 1000), 'linear');
-    $('#tonightName').textContent = items[litIndex].name;
+    setTonightName(items[litIndex].name);
     if (wait >= 30 || i === steps) tickSound();
     drawWheel();
     if (i < steps) spinTimer = setTimeout(tick, wait);
@@ -394,11 +394,19 @@ $('#spinBtn').addEventListener('click', () => {
 /* The Result box under the knob shows the last result; tap it to reopen the choices.
    Under it: the hint before a spin, and two buttons after one. */
 let lastResult = null;
+// Put a name in the Result box on one line: 20px if it fits, smaller if it's long (not below 13px).
+function setTonightName(text) {
+  const el = $('#tonightName');
+  el.textContent = text;
+  el.style.fontSize = '';
+  const room = el.clientWidth, need = el.scrollWidth;
+  if (room && need > room) el.style.fontSize = Math.max(13, Math.floor(20 * room / need)) + 'px';
+}
 function setReadout(item, kick, name) {
   const out = state.wheelMode !== 'home';
   lastResult = item;
   $('#tonightKick').textContent = kick || '';
-  $('#tonightName').textContent = name || (item ? item.name : '');
+  setTonightName(name || (item ? item.name : ''));
   $('#tonightName').classList.toggle('done', !!item);
   $('#tonightLed').classList.toggle('on', !!item);
   $('#resMain').textContent = out ? 'See my places' : 'Plan';
