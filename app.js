@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 39; // keep in step with CACHE in sw.js
+const APP_VERSION = 40; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -338,7 +338,7 @@ function startSpin() {
     // One long turn that eases to a stop on the winner's light.
     litIndex = winner;
     drawWheel();
-    setKnob(Math.ceil(knobDeg / 360) * 360 + 360 * 5 + winner * step, SPIN_SECONDS, 'cubic-bezier(.12,.6,.1,1)');
+    setKnob(Math.ceil(knobDeg / 360) * 360 + 360 * 3 + winner * step, SPIN_SECONDS, 'cubic-bezier(.12,.6,.1,1)');
     lastIndex = -1;
     // A timer ends the spin, so it still ends if the phone pauses animations (app in the background).
     spinTimer = setTimeout(finishSpin, SPIN_SECONDS * 1000 + 100);
@@ -357,7 +357,7 @@ function startSpin() {
   let k = litIndex >= 0 && litIndex < n ? litIndex : 0;
   let steps = (((winner - k) % n) + n) % n;
   while (steps < 36) steps += n;
-  const timeAt = (i) => SPIN_SECONDS * 1000 * (1 - Math.pow(1 - i / steps, 0.7));
+  const timeAt = (i) => SPIN_SECONDS * 1000 * (1 - Math.pow(1 - i / steps, 0.85));
   let turns = Math.floor(knobDeg / 360);
   let i = 0;
   const tick = () => {
