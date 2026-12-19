@@ -1,0 +1,861 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2760" height="1014" viewBox="0 0 2760 1014">
+<title>Dinner Spinner mockup</title>
+<defs>
+<radialGradient id="knobFace" cx="35%" cy="28%" r="75%">
+  <stop offset="0" stop-color="#3C3C3C"/><stop offset=".62" stop-color="#141414"/><stop offset="1" stop-color="#141414"/>
+</radialGradient>
+<radialGradient id="knobShadow">
+  <stop offset=".7" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="ledGlow">
+  <stop offset=".3" stop-color="#FF5242" stop-opacity=".85"/><stop offset="1" stop-color="#FF5242" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="innerShadow" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<rect id="Background" data-name="Background" x="0" y="0" width="2760" height="1014" fill="#EEEAE2"/>
+<g id="Captions" data-name="Captions">
+<text id="Caption_1_Spin___Cook" data-name="Caption 1 Spin - Cook" x="60" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#1D1D1B" font-weight="600">1 Spin - Cook</text>
+<text id="Caption_2_Spin___Go_out" data-name="Caption 2 Spin - Go out" x="510" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#1D1D1B" font-weight="600">2 Spin - Go out</text>
+<text id="Caption_3_Customize_wheel" data-name="Caption 3 Customize wheel" x="960" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#1D1D1B" font-weight="600">3 Customize wheel</text>
+<text id="Caption_4_Week" data-name="Caption 4 Week" x="1410" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#1D1D1B" font-weight="600">4 Week</text>
+<text id="Caption_5_Meals" data-name="Caption 5 Meals" x="1860" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#1D1D1B" font-weight="600">5 Meals</text>
+<text id="Caption_6_Sides" data-name="Caption 6 Sides" x="2310" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#1D1D1B" font-weight="600">6 Sides</text>
+</g>
+<g id="Screen_1_Spin___Cook" data-name="Screen 1 Spin - Cook" transform="translate(0 110)">
+<rect id="Panel" data-name="Panel" x="60" y="0" width="390" height="844" fill="#1F4EB4"/>
+<g id="Rack_strips" data-name="Rack strips">
+<rect id="Left_strip" data-name="Left strip" x="60" y="0" width="10" height="844" fill="#0E0E0E"/>
+<rect id="Right_strip" data-name="Right strip" x="440" y="0" width="10" height="844" fill="#0E0E0E"/>
+</g>
+<g id="Top_bar" data-name="Top bar">
+<g id="Logo_box" data-name="Logo box">
+<rect id="Outline" data-name="Outline" x="85" y="31" width="42.19" height="34" rx="7" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<text id="Letters" data-name="Letters" x="106.45" y="54.5" font-family="'Ciudad Nueva CAPS', 'CiudadNuevaCAPS', sans-serif" font-size="18" fill="#FFFFFF" letter-spacing="0.72" text-anchor="middle">DS</text>
+</g>
+<text id="App_name" data-name="App name" x="140.19" y="55" font-family="'Ciudad Nueva CAPS', 'CiudadNuevaCAPS', sans-serif" font-size="20" fill="#FFFFFF" letter-spacing="1">Dinner spinner</text>
+<g id="Customize_button" data-name="Customize button">
+<rect id="Outline_2" data-name="Outline" x="382.5" y="26.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<path id="Sliders_icon" data-name="Sliders icon" d="M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0" fill="none" stroke="#FFFFFF" stroke-width="1.8" transform="translate(394 38) scale(0.83)" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="Mode_box" data-name="Mode box">
+<path id="Outline_3" data-name="Outline" d="M149.26 94.5 H419.5 A6 6 0 0 1 425.5 100.5 V156.5 A6 6 0 0 1 419.5 162.5 H90.5 A6 6 0 0 1 84.5 156.5 V100.5 A6 6 0 0 1 90.5 94.5 H98.5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Label_3" data-name="Label" x="106.5" y="98.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">MODE</text>
+<g id="Mode___Cook" data-name="Mode - Cook">
+<g id="LED__on" data-name="LED (on)">
+<circle id="Glow" data-name="Glow" cx="173.5" cy="115" r="10" fill="url(#ledGlow)"/>
+<circle id="Light" data-name="Light" cx="173.5" cy="115" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label" data-name="Label" x="173.9" y="146" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="20" fill="#FFFFFF" letter-spacing="0.8" text-anchor="middle">COOK</text>
+</g>
+<g id="Mode___Go_Out" data-name="Mode - Go Out">
+<g id="LED__off" data-name="LED (off)">
+<circle id="Light_2" data-name="Light" cx="336.5" cy="115" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_2" data-name="Label" x="336.9" y="146" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="20" fill="#FFFFFF" letter-spacing="0.8" text-anchor="middle">GO OUT</text>
+</g>
+</g>
+<g id="Light_ring" data-name="Light ring">
+<g id="Light_1__off" data-name="Light 1 (off)">
+<circle id="Light_3" data-name="Light" cx="255" cy="215.2" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_2__on" data-name="Light 2 (on)">
+<circle id="Glow_2" data-name="Glow" cx="319.9" cy="232.59" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_4" data-name="Light" cx="319.9" cy="232.59" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_3__off" data-name="Light 3 (off)">
+<circle id="Light_5" data-name="Light" cx="367.41" cy="280.1" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_4__off" data-name="Light 4 (off)">
+<circle id="Light_6" data-name="Light" cx="384.8" cy="345" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_5__off" data-name="Light 5 (off)">
+<circle id="Light_7" data-name="Light" cx="367.41" cy="409.9" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_6__off" data-name="Light 6 (off)">
+<circle id="Light_8" data-name="Light" cx="319.9" cy="457.41" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_7__off" data-name="Light 7 (off)">
+<circle id="Light_9" data-name="Light" cx="255" cy="474.8" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_8__off" data-name="Light 8 (off)">
+<circle id="Light_10" data-name="Light" cx="190.1" cy="457.41" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_9__off" data-name="Light 9 (off)">
+<circle id="Light_11" data-name="Light" cx="142.59" cy="409.9" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_10__off" data-name="Light 10 (off)">
+<circle id="Light_12" data-name="Light" cx="125.2" cy="345" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_11__off" data-name="Light 11 (off)">
+<circle id="Light_13" data-name="Light" cx="142.59" cy="280.1" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<g id="Light_12__off" data-name="Light 12 (off)">
+<circle id="Light_14" data-name="Light" cx="190.1" cy="232.59" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+</g>
+<g id="Knob" data-name="Knob">
+<circle id="Shadow" data-name="Shadow" cx="255" cy="353" r="82" fill="url(#knobShadow)"/>
+<circle id="Outer_ring__light" data-name="Outer ring (light)" cx="255" cy="345" r="71.5" fill="#B9C2D8"/>
+<circle id="Outer_ring__black" data-name="Outer ring (black)" cx="255" cy="345" r="71" fill="#0E0E0E"/>
+<circle id="Knob_face" data-name="Knob face" cx="255" cy="345" r="68" fill="url(#knobFace)"/>
+<rect id="Pointer_line" data-name="Pointer line" x="253" y="287" width="4" height="32" rx="2" fill="#FFFFFF" transform="rotate(30 255 345)"/>
+<text id="Knob_text" data-name="Knob text" x="255.63" y="351" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="18" fill="#FFFFFF" letter-spacing="1.26" text-anchor="middle">SPIN</text>
+</g>
+<g id="Result_box" data-name="Result box">
+<rect id="Display" data-name="Display" x="84" y="532" width="342" height="104" rx="8" fill="#0E0E0E" stroke="#2A2A2A" stroke-width="1"/>
+<rect id="Inner_shadow" data-name="Inner shadow" x="85" y="533" width="340" height="10" rx="7" fill="url(#innerShadow)"/>
+<text id="Label_4" data-name="Label" x="100" y="557.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D1D1D1" letter-spacing="2.08" font-weight="800">Result:</text>
+<g id="LED__on_2" data-name="LED (on)">
+<circle id="Glow_3" data-name="Glow" cx="105" cy="595.1" r="11" fill="url(#ledGlow)"/>
+<circle id="Light_15" data-name="Light" cx="105" cy="595.1" r="4.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Result_name" data-name="Result name" x="124" y="604.1" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="26" fill="#EFE6D0" letter-spacing="-0.26">Lemon Pasta</text>
+</g>
+<g id="Buttons" data-name="Buttons">
+<g id="Main_button" data-name="Main button">
+<rect id="Fill" data-name="Fill" x="84" y="650" width="242" height="48" rx="6" fill="#EFE6D0"/>
+<text id="Label_5" data-name="Label" x="205.82" y="679.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="15" fill="#1A1A1A" letter-spacing="1.65" text-anchor="middle">PLAN</text>
+</g>
+<g id="Second_button" data-name="Second button">
+<rect id="Outline_4" data-name="Outline" x="336.5" y="650.5" width="89" height="47" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1"/>
+<text id="Label_6" data-name="Label" x="381.9" y="679.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="15" fill="#FFFFFF" letter-spacing="1.8" text-anchor="middle">SIDES</text>
+</g>
+</g>
+<g id="Tab_bar" data-name="Tab bar">
+<rect id="Bar" data-name="Bar" x="60" y="760" width="390" height="84" fill="#0E0E0E"/>
+<rect id="Top_line" data-name="Top line" x="60" y="760" width="390" height="1" fill="#2A2A2A"/>
+<g id="Tab___Spin" data-name="Tab - Spin">
+<g id="LED__on_3" data-name="LED (on)">
+<circle id="Glow_4" data-name="Glow" cx="126.75" cy="782" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_16" data-name="Light" cx="126.75" cy="782" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_7" data-name="Label" x="127.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#FFFFFF" letter-spacing="1.68" text-anchor="middle" font-weight="600">SPIN</text>
+</g>
+<g id="Tab___Week" data-name="Tab - Week">
+<g id="LED__off_2" data-name="LED (off)">
+<circle id="Light_17" data-name="Light" cx="212.25" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_8" data-name="Label" x="213.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">WEEK</text>
+</g>
+<g id="Tab___Meals" data-name="Tab - Meals">
+<g id="LED__off_3" data-name="LED (off)">
+<circle id="Light_18" data-name="Light" cx="297.75" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_9" data-name="Label" x="298.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">MEALS</text>
+</g>
+<g id="Tab___Sides" data-name="Tab - Sides">
+<g id="LED__off_4" data-name="LED (off)">
+<circle id="Light_19" data-name="Light" cx="383.25" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_10" data-name="Label" x="384.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">SIDES</text>
+</g>
+</g>
+</g>
+<g id="Screen_2_Spin___Go_out" data-name="Screen 2 Spin - Go out" transform="translate(0 110)">
+<rect id="Panel_2" data-name="Panel" x="510" y="0" width="390" height="844" fill="#1F4EB4"/>
+<g id="Rack_strips_2" data-name="Rack strips">
+<rect id="Left_strip_2" data-name="Left strip" x="510" y="0" width="10" height="844" fill="#0E0E0E"/>
+<rect id="Right_strip_2" data-name="Right strip" x="890" y="0" width="10" height="844" fill="#0E0E0E"/>
+</g>
+<g id="Top_bar_2" data-name="Top bar">
+<g id="Logo_box_2" data-name="Logo box">
+<rect id="Outline_5" data-name="Outline" x="535" y="31" width="42.19" height="34" rx="7" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<text id="Letters_2" data-name="Letters" x="556.46" y="54.5" font-family="'Ciudad Nueva CAPS', 'CiudadNuevaCAPS', sans-serif" font-size="18" fill="#FFFFFF" letter-spacing="0.72" text-anchor="middle">DS</text>
+</g>
+<text id="App_name_2" data-name="App name" x="590.19" y="55" font-family="'Ciudad Nueva CAPS', 'CiudadNuevaCAPS', sans-serif" font-size="20" fill="#FFFFFF" letter-spacing="1">Dinner spinner</text>
+<g id="Customize_button_2" data-name="Customize button">
+<rect id="Outline_6" data-name="Outline" x="832.5" y="26.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<path id="Sliders_icon_2" data-name="Sliders icon" d="M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0" fill="none" stroke="#FFFFFF" stroke-width="1.8" transform="translate(844 38) scale(0.83)" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="Mode_box_2" data-name="Mode box">
+<path id="Outline_7" data-name="Outline" d="M599.26 94.5 H869.5 A6 6 0 0 1 875.5 100.5 V156.5 A6 6 0 0 1 869.5 162.5 H540.5 A6 6 0 0 1 534.5 156.5 V100.5 A6 6 0 0 1 540.5 94.5 H548.5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Label_13" data-name="Label" x="556.5" y="98.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">MODE</text>
+<g id="Mode___Cook_2" data-name="Mode - Cook">
+<g id="LED__off_5" data-name="LED (off)">
+<circle id="Light_20" data-name="Light" cx="623.5" cy="115" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_11" data-name="Label" x="623.9" y="146" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="20" fill="#FFFFFF" letter-spacing="0.8" text-anchor="middle">COOK</text>
+</g>
+<g id="Mode___Go_Out_2" data-name="Mode - Go Out">
+<g id="LED__on_4" data-name="LED (on)">
+<circle id="Glow_5" data-name="Glow" cx="786.5" cy="115" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_21" data-name="Light" cx="786.5" cy="115" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_12" data-name="Label" x="786.9" y="146" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="20" fill="#FFFFFF" letter-spacing="0.8" text-anchor="middle">GO OUT</text>
+</g>
+</g>
+<g id="Cuisine_ring" data-name="Cuisine ring">
+<g id="Pizza" data-name="Pizza">
+<g id="LED__off_6" data-name="LED (off)">
+<circle id="Light_22" data-name="Light" cx="705" cy="206.6" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name" data-name="Name" x="705.36" y="225.2" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">PIZZA</text>
+</g>
+<g id="Tacos" data-name="Tacos">
+<g id="LED__on_5" data-name="LED (on)">
+<circle id="Glow_6" data-name="Glow" cx="769.9" cy="223.99" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_23" data-name="Light" cx="769.9" cy="223.99" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_2" data-name="Name" x="770.26" y="242.59" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="0.72" text-anchor="middle">TACOS</text>
+</g>
+<g id="Sushi" data-name="Sushi">
+<g id="LED__off_7" data-name="LED (off)">
+<circle id="Light_24" data-name="Light" cx="817.41" cy="271.5" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_3" data-name="Name" x="817.77" y="290.1" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">SUSHI</text>
+</g>
+<g id="Burgers" data-name="Burgers">
+<g id="LED__off_8" data-name="LED (off)">
+<circle id="Light_25" data-name="Light" cx="834.8" cy="336.4" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_4" data-name="Name" x="835.16" y="355" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">BURGERS</text>
+</g>
+<g id="Thai" data-name="Thai">
+<g id="LED__off_9" data-name="LED (off)">
+<circle id="Light_26" data-name="Light" cx="817.41" cy="401.3" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_5" data-name="Name" x="817.77" y="419.9" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">THAI</text>
+</g>
+<g id="Chinese" data-name="Chinese">
+<g id="LED__off_10" data-name="LED (off)">
+<circle id="Light_27" data-name="Light" cx="769.9" cy="448.81" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_6" data-name="Name" x="770.26" y="467.41" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">CHINESE</text>
+</g>
+<g id="BBQ" data-name="BBQ">
+<g id="LED__off_11" data-name="LED (off)">
+<circle id="Light_28" data-name="Light" cx="705" cy="466.2" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_7" data-name="Name" x="705.36" y="484.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">BBQ</text>
+</g>
+<g id="Italian" data-name="Italian">
+<g id="LED__off_12" data-name="LED (off)">
+<circle id="Light_29" data-name="Light" cx="640.1" cy="448.81" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_8" data-name="Name" x="640.46" y="467.41" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">ITALIAN</text>
+</g>
+<g id="Indian" data-name="Indian">
+<g id="LED__off_13" data-name="LED (off)">
+<circle id="Light_30" data-name="Light" cx="592.59" cy="401.3" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_9" data-name="Name" x="592.95" y="419.9" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">INDIAN</text>
+</g>
+<g id="Ramen" data-name="Ramen">
+<g id="LED__off_14" data-name="LED (off)">
+<circle id="Light_31" data-name="Light" cx="575.2" cy="336.4" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_10" data-name="Name" x="575.56" y="355" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">RAMEN</text>
+</g>
+<g id="Greek" data-name="Greek">
+<g id="LED__off_15" data-name="LED (off)">
+<circle id="Light_32" data-name="Light" cx="592.59" cy="271.5" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_11" data-name="Name" x="592.95" y="290.1" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">GREEK</text>
+</g>
+<g id="Diner" data-name="Diner">
+<g id="LED__off_16" data-name="LED (off)">
+<circle id="Light_33" data-name="Light" cx="640.1" cy="223.99" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Name_12" data-name="Name" x="640.46" y="242.59" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D7DFF2" letter-spacing="0.72" text-anchor="middle">DINER</text>
+</g>
+</g>
+<g id="Knob_2" data-name="Knob">
+<circle id="Shadow_2" data-name="Shadow" cx="705" cy="353" r="82" fill="url(#knobShadow)"/>
+<circle id="Outer_ring__light_2" data-name="Outer ring (light)" cx="705" cy="345" r="71.5" fill="#B9C2D8"/>
+<circle id="Outer_ring__black_2" data-name="Outer ring (black)" cx="705" cy="345" r="71" fill="#0E0E0E"/>
+<circle id="Knob_face_2" data-name="Knob face" cx="705" cy="345" r="68" fill="url(#knobFace)"/>
+<rect id="Pointer_line_2" data-name="Pointer line" x="703" y="287" width="4" height="32" rx="2" fill="#FFFFFF" transform="rotate(30 705 345)"/>
+<text id="Knob_text_2" data-name="Knob text" x="705.63" y="351" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="18" fill="#FFFFFF" letter-spacing="1.26" text-anchor="middle">SPIN</text>
+</g>
+<g id="Result_box_2" data-name="Result box">
+<rect id="Display_2" data-name="Display" x="534" y="532" width="342" height="112" rx="8" fill="#0E0E0E" stroke="#2A2A2A" stroke-width="1"/>
+<rect id="Inner_shadow_2" data-name="Inner shadow" x="535" y="533" width="340" height="10" rx="7" fill="url(#innerShadow)"/>
+<text id="Label_14" data-name="Label" x="550" y="557.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D1D1D1" letter-spacing="2.08" font-weight="800">Result:</text>
+<g id="LED__on_6" data-name="LED (on)">
+<circle id="Glow_7" data-name="Glow" cx="555" cy="599.1" r="11" fill="url(#ledGlow)"/>
+<circle id="Light_34" data-name="Light" cx="555" cy="599.1" r="4.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Small_line" data-name="Small line" x="574" y="587.1" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#D3DDF3" letter-spacing="1.44" font-weight="600">I'M CRAVING</text>
+<text id="Result_name_2" data-name="Result name" x="574" y="616.1" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="26" fill="#EFE6D0" letter-spacing="-0.26">Tacos</text>
+</g>
+<g id="Buttons_2" data-name="Buttons">
+<g id="Main_button_2" data-name="Main button">
+<rect id="Fill_2" data-name="Fill" x="534" y="658" width="252.8" height="48" rx="6" fill="#EFE6D0"/>
+<text id="Label_15" data-name="Label" x="661.23" y="687.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="15" fill="#1A1A1A" letter-spacing="1.65" text-anchor="middle">SEE MY PLACES</text>
+</g>
+<g id="Second_button_2" data-name="Second button">
+<rect id="Outline_8" data-name="Outline" x="797.3" y="658.5" width="78.2" height="47" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1"/>
+<text id="Label_16" data-name="Label" x="837.3" y="687.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="15" fill="#FFFFFF" letter-spacing="1.8" text-anchor="middle">SKIP</text>
+</g>
+</g>
+<g id="Tab_bar_2" data-name="Tab bar">
+<rect id="Bar_2" data-name="Bar" x="510" y="760" width="390" height="84" fill="#0E0E0E"/>
+<rect id="Top_line_2" data-name="Top line" x="510" y="760" width="390" height="1" fill="#2A2A2A"/>
+<g id="Tab___Spin_2" data-name="Tab - Spin">
+<g id="LED__on_7" data-name="LED (on)">
+<circle id="Glow_8" data-name="Glow" cx="576.75" cy="782" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_35" data-name="Light" cx="576.75" cy="782" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_17" data-name="Label" x="577.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#FFFFFF" letter-spacing="1.68" text-anchor="middle" font-weight="600">SPIN</text>
+</g>
+<g id="Tab___Week_2" data-name="Tab - Week">
+<g id="LED__off_17" data-name="LED (off)">
+<circle id="Light_36" data-name="Light" cx="662.25" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_18" data-name="Label" x="663.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">WEEK</text>
+</g>
+<g id="Tab___Meals_2" data-name="Tab - Meals">
+<g id="LED__off_18" data-name="LED (off)">
+<circle id="Light_37" data-name="Light" cx="747.75" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_19" data-name="Label" x="748.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">MEALS</text>
+</g>
+<g id="Tab___Sides_2" data-name="Tab - Sides">
+<g id="LED__off_19" data-name="LED (off)">
+<circle id="Light_38" data-name="Light" cx="833.25" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_20" data-name="Label" x="834.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">SIDES</text>
+</g>
+</g>
+</g>
+<g id="Screen_3_Customize_wheel" data-name="Screen 3 Customize wheel" transform="translate(0 110)">
+<rect id="Panel_behind" data-name="Panel behind" x="960" y="0" width="390" height="844" fill="#1F4EB4"/>
+<rect id="Dim" data-name="Dim" x="960" y="0" width="390" height="844" fill="#000000" opacity="0.62"/>
+<g id="Customize_sheet" data-name="Customize sheet">
+<path id="Sheet" data-name="Sheet" d="M960 844 V136 A16 16 0 0 1 976 120 H1334 A16 16 0 0 1 1350 136 V844 Z" fill="#1F4EB4"/>
+<path id="Top_edge" data-name="Top edge" d="M961.5 136 A16 16 0 0 1 977.5 121.5 H1332.5 A16 16 0 0 1 1348.5 136" fill="none" stroke="#0E0E0E" stroke-width="3"/>
+<g id="Sheet_header" data-name="Sheet header">
+<text id="Sheet_title" data-name="Sheet title" x="978" y="168" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="20" fill="#FFFFFF" letter-spacing="3.2">CUSTOMIZE WHEEL</text>
+<g id="Done_button" data-name="Done button">
+<rect id="Fill_3" data-name="Fill" x="1253.4" y="138" width="78.6" height="44" rx="6" fill="#EFE6D0"/>
+<text id="Label_21" data-name="Label" x="1293.53" y="165.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="15" fill="#1A1A1A" letter-spacing="1.65" text-anchor="middle">DONE</text>
+</g>
+</g>
+<g id="Section_box" data-name="Section box">
+<path id="Outline_9" data-name="Outline" d="M1070.77 203.5 H1325.5 A6 6 0 0 1 1331.5 209.5 V263.5 A6 6 0 0 1 1325.5 269.5 H984.5 A6 6 0 0 1 978.5 263.5 V209.5 A6 6 0 0 1 984.5 203.5 H992.5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Label_24" data-name="Label" x="1000.5" y="207.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">SECTION</text>
+<g id="On_The_Wheel" data-name="On The Wheel">
+<g id="LED__on_8" data-name="LED (on)">
+<circle id="Glow_9" data-name="Glow" cx="1068.5" cy="224" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_39" data-name="Light" cx="1068.5" cy="224" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_22" data-name="Label" x="1069.22" y="249" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.44" text-anchor="middle">ON THE WHEEL</text>
+</g>
+<g id="My_Places" data-name="My Places">
+<g id="LED__off_20" data-name="LED (off)">
+<circle id="Light_40" data-name="Light" cx="1237.5" cy="224" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_23" data-name="Label" x="1238.22" y="249" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.44" text-anchor="middle">MY PLACES</text>
+</g>
+</g>
+<g id="Cuisines_header" data-name="Cuisines header">
+<text id="Heading" data-name="Heading" x="978" y="302" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">CUISINES</text>
+<text id="Edit_link" data-name="Edit link" x="1332" y="302" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="15" fill="#EFE6D0" text-anchor="end">Edit</text>
+</g>
+<g id="Cuisine_list" data-name="Cuisine list">
+<g id="Pizza_2" data-name="Pizza">
+<g id="Checkbox__on" data-name="Checkbox (on)">
+<rect id="Box" data-name="Box" x="980" y="328" width="22" height="22" rx="5" fill="#EFE6D0"/>
+<path id="Tick" data-name="Tick" d="M985 339 l5 5 l9 -10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="Name_13" data-name="Name" x="1014" y="344.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Pizza</text>
+</g>
+<g id="Tacos_2" data-name="Tacos">
+<rect id="Divider" data-name="Divider" x="978" y="364" width="354" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Checkbox__on_2" data-name="Checkbox (on)">
+<rect id="Box_2" data-name="Box" x="980" y="378" width="22" height="22" rx="5" fill="#EFE6D0"/>
+<path id="Tick_2" data-name="Tick" d="M985 389 l5 5 l9 -10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="Name_14" data-name="Name" x="1014" y="394.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Tacos</text>
+</g>
+<g id="Sushi_2" data-name="Sushi">
+<rect id="Divider_2" data-name="Divider" x="978" y="414" width="354" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Checkbox__off" data-name="Checkbox (off)">
+<rect id="Box_3" data-name="Box" x="980.5" y="428.5" width="21" height="21" rx="5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+</g>
+<text id="Name_15" data-name="Name" x="1014" y="444.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#D7DFF2">Sushi</text>
+</g>
+<g id="Burgers_2" data-name="Burgers">
+<rect id="Divider_3" data-name="Divider" x="978" y="464" width="354" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Checkbox__on_3" data-name="Checkbox (on)">
+<rect id="Box_4" data-name="Box" x="980" y="478" width="22" height="22" rx="5" fill="#EFE6D0"/>
+<path id="Tick_3" data-name="Tick" d="M985 489 l5 5 l9 -10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="Name_16" data-name="Name" x="1014" y="494.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Burgers</text>
+</g>
+<g id="Thai_2" data-name="Thai">
+<rect id="Divider_4" data-name="Divider" x="978" y="514" width="354" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Checkbox__on_4" data-name="Checkbox (on)">
+<rect id="Box_5" data-name="Box" x="980" y="528" width="22" height="22" rx="5" fill="#EFE6D0"/>
+<path id="Tick_4" data-name="Tick" d="M985 539 l5 5 l9 -10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="Name_17" data-name="Name" x="1014" y="544.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Thai</text>
+</g>
+<g id="Chinese_2" data-name="Chinese">
+<rect id="Divider_5" data-name="Divider" x="978" y="564" width="354" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Checkbox__on_5" data-name="Checkbox (on)">
+<rect id="Box_6" data-name="Box" x="980" y="578" width="22" height="22" rx="5" fill="#EFE6D0"/>
+<path id="Tick_5" data-name="Tick" d="M985 589 l5 5 l9 -10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="Name_18" data-name="Name" x="1014" y="594.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Chinese</text>
+</g>
+<g id="BBQ_2" data-name="BBQ">
+<rect id="Divider_6" data-name="Divider" x="978" y="614" width="354" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Checkbox__on_6" data-name="Checkbox (on)">
+<rect id="Box_7" data-name="Box" x="980" y="628" width="22" height="22" rx="5" fill="#EFE6D0"/>
+<path id="Tick_6" data-name="Tick" d="M985 639 l5 5 l9 -10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="Name_19" data-name="Name" x="1014" y="644.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">BBQ</text>
+</g>
+<g id="Italian_2" data-name="Italian">
+<rect id="Divider_7" data-name="Divider" x="978" y="664" width="354" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Checkbox__on_7" data-name="Checkbox (on)">
+<rect id="Box_8" data-name="Box" x="980" y="678" width="22" height="22" rx="5" fill="#EFE6D0"/>
+<path id="Tick_7" data-name="Tick" d="M985 689 l5 5 l9 -10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="Name_20" data-name="Name" x="1014" y="694.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Italian</text>
+</g>
+<g id="Indian_2" data-name="Indian">
+<rect id="Divider_8" data-name="Divider" x="978" y="714" width="354" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Checkbox__on_8" data-name="Checkbox (on)">
+<rect id="Box_9" data-name="Box" x="980" y="728" width="22" height="22" rx="5" fill="#EFE6D0"/>
+<path id="Tick_8" data-name="Tick" d="M985 739 l5 5 l9 -10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="Name_21" data-name="Name" x="1014" y="744.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Indian</text>
+</g>
+</g>
+<text id="Footnote" data-name="Footnote" x="978" y="788" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="11" fill="#D7DFF2">Switch one off to leave it off the wheel for now.</text>
+</g>
+<g id="Rack_strips_3" data-name="Rack strips">
+<rect id="Left_strip_3" data-name="Left strip" x="960" y="0" width="10" height="844" fill="#0E0E0E" opacity="0.38"/>
+<rect id="Right_strip_3" data-name="Right strip" x="1340" y="0" width="10" height="844" fill="#0E0E0E" opacity="0.38"/>
+</g>
+</g>
+<g id="Screen_4_Week" data-name="Screen 4 Week" transform="translate(0 110)">
+<rect id="Panel_3" data-name="Panel" x="1410" y="0" width="390" height="844" fill="#1F4EB4"/>
+<g id="Rack_strips_4" data-name="Rack strips">
+<rect id="Left_strip_4" data-name="Left strip" x="1410" y="0" width="10" height="844" fill="#0E0E0E"/>
+<rect id="Right_strip_4" data-name="Right strip" x="1790" y="0" width="10" height="844" fill="#0E0E0E"/>
+</g>
+<g id="Top_bar_3" data-name="Top bar">
+<text id="Page_title" data-name="Page title" x="1434" y="58.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="30" fill="#FFFFFF" letter-spacing="4.8">THIS WEEK</text>
+<g id="List_button" data-name="List button">
+<rect id="Fill_4" data-name="Fill" x="1690.76" y="26" width="85.24" height="44" rx="6" fill="#EFE6D0"/>
+<path id="Icon" data-name="Icon" d="M3 4h3l2.4 11h10l2-8H7M10.7 19.5a1.2 1.2 0 1 1-2.4 0a1.2 1.2 0 1 1 2.4 0M18.2 19.5a1.2 1.2 0 1 1-2.4 0a1.2 1.2 0 1 1 2.4 0" fill="none" stroke="#1A1A1A" stroke-width="1.8" transform="translate(1704.76 39) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="Label_25" data-name="Label" x="1730.76" y="52.3" font-family="'Ciudad Nueva CAPS', 'CiudadNuevaCAPS', sans-serif" font-size="12" fill="#1A1A1A" letter-spacing="1.44">LIST</text>
+</g>
+</g>
+<g id="Week_box" data-name="Week box">
+<path id="Outline_17" data-name="Outline" d="M1563.45 96.5 H1769.5 A6 6 0 0 1 1775.5 102.5 V525.5 A6 6 0 0 1 1769.5 531.5 H1440.5 A6 6 0 0 1 1434.5 525.5 V102.5 A6 6 0 0 1 1440.5 96.5 H1448.5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Label_27" data-name="Label" x="1456.5" y="100.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">DEC 19 – 25</text>
+<g id="Sat_19" data-name="Sat 19">
+<rect id="Today_highlight" data-name="Today highlight" x="1435" y="111" width="340" height="60" fill="#FFFFFF" opacity="0.11"/>
+<g id="Day_box" data-name="Day box">
+<rect id="Outline_10" data-name="Outline" x="1448.5" y="119.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Weekday" data-name="Weekday" x="1470.7" y="133.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="1.4" text-anchor="middle" font-weight="600">SAT</text>
+<text id="Date" data-name="Date" x="1470" y="151.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#FFFFFF" text-anchor="middle" font-weight="700">19</text>
+</g>
+<text id="Meal" data-name="Meal" x="1506" y="136.2" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Sheet-Pan Chicken</text>
+<text id="Sides" data-name="Sides" x="1506" y="156.6" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">with roasted broccoli</text>
+<g id="Today_light__on" data-name="Today light (on)">
+<circle id="Glow_10" data-name="Glow" cx="1757.5" cy="141" r="10.5" fill="url(#ledGlow)"/>
+<circle id="Light_41" data-name="Light" cx="1757.5" cy="141" r="4" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+</g>
+<g id="Sun_20" data-name="Sun 20">
+<rect id="Divider_9" data-name="Divider" x="1435" y="171" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Day_box_2" data-name="Day box">
+<rect id="Outline_11" data-name="Outline" x="1448.5" y="179.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Weekday_2" data-name="Weekday" x="1470.7" y="193.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="1.4" text-anchor="middle" font-weight="600">SUN</text>
+<text id="Date_2" data-name="Date" x="1470" y="211.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#FFFFFF" text-anchor="middle" font-weight="700">20</text>
+</g>
+<text id="Meal_2" data-name="Meal" x="1506" y="196.2" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Beef Chili</text>
+<text id="Sides_2" data-name="Sides" x="1506" y="216.6" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">with cornbread</text>
+</g>
+<g id="Mon_21" data-name="Mon 21">
+<rect id="Divider_10" data-name="Divider" x="1435" y="231" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Day_box_3" data-name="Day box">
+<rect id="Outline_12" data-name="Outline" x="1448.5" y="239.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Weekday_3" data-name="Weekday" x="1470.7" y="253.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="1.4" text-anchor="middle" font-weight="600">MON</text>
+<text id="Date_3" data-name="Date" x="1470" y="271.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#FFFFFF" text-anchor="middle" font-weight="700">21</text>
+</g>
+<text id="Meal_3" data-name="Meal" x="1506" y="256.2" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Eating Out</text>
+<text id="Sides_3" data-name="Sides" x="1506" y="276.6" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">tacos · taqueria luna</text>
+</g>
+<g id="Tue_22" data-name="Tue 22">
+<rect id="Divider_11" data-name="Divider" x="1435" y="291" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Day_box_4" data-name="Day box">
+<rect id="Outline_13" data-name="Outline" x="1448.5" y="299.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Weekday_4" data-name="Weekday" x="1470.7" y="313.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="1.4" text-anchor="middle" font-weight="600">TUE</text>
+<text id="Date_4" data-name="Date" x="1470" y="331.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#FFFFFF" text-anchor="middle" font-weight="700">22</text>
+</g>
+<text id="Meal_4" data-name="Meal" x="1506" y="316.2" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Lemon Pasta</text>
+<text id="Sides_4" data-name="Sides" x="1506" y="336.6" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">with green salad</text>
+</g>
+<g id="Wed_23" data-name="Wed 23">
+<rect id="Divider_12" data-name="Divider" x="1435" y="351" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Day_box_5" data-name="Day box">
+<rect id="Outline_14" data-name="Outline" x="1448.5" y="359.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Weekday_5" data-name="Weekday" x="1470.7" y="373.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="1.4" text-anchor="middle" font-weight="600">WED</text>
+<text id="Date_5" data-name="Date" x="1470" y="391.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#FFFFFF" text-anchor="middle" font-weight="700">23</text>
+</g>
+<text id="Meal_5" data-name="Meal" x="1506" y="385.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#D7DFF2">Nothing Planned</text>
+<g id="Pick_button" data-name="Pick button">
+<rect id="Fill_5" data-name="Fill" x="1704.49" y="363" width="57.51" height="36" rx="6" fill="#EFE6D0"/>
+<text id="Label_26" data-name="Label" x="1733.97" y="385.3" font-family="'Ciudad Nueva CAPS', 'CiudadNuevaCAPS', sans-serif" font-size="12" fill="#1A1A1A" letter-spacing="1.44" text-anchor="middle">PICK</text>
+</g>
+</g>
+<g id="Thu_24" data-name="Thu 24">
+<rect id="Divider_13" data-name="Divider" x="1435" y="411" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Day_box_6" data-name="Day box">
+<rect id="Outline_15" data-name="Outline" x="1448.5" y="419.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Weekday_6" data-name="Weekday" x="1470.7" y="433.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="1.4" text-anchor="middle" font-weight="600">THU</text>
+<text id="Date_6" data-name="Date" x="1470" y="451.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#FFFFFF" text-anchor="middle" font-weight="700">24</text>
+</g>
+<text id="Meal_6" data-name="Meal" x="1506" y="436.2" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Fish Tacos</text>
+<text id="Sides_5" data-name="Sides" x="1506" y="456.6" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">with lime slaw</text>
+</g>
+<g id="Fri_25" data-name="Fri 25">
+<rect id="Divider_14" data-name="Divider" x="1435" y="471" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<g id="Day_box_7" data-name="Day box">
+<rect id="Outline_16" data-name="Outline" x="1448.5" y="479.5" width="43" height="43" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Weekday_7" data-name="Weekday" x="1470.7" y="493.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="1.4" text-anchor="middle" font-weight="600">FRI</text>
+<text id="Date_7" data-name="Date" x="1470" y="511.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#FFFFFF" text-anchor="middle" font-weight="700">25</text>
+</g>
+<text id="Meal_7" data-name="Meal" x="1506" y="496.2" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Eating Out</text>
+<text id="Sides_6" data-name="Sides" x="1506" y="516.6" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">pizza · slice house</text>
+</g>
+</g>
+<g id="Tab_bar_3" data-name="Tab bar">
+<rect id="Bar_3" data-name="Bar" x="1410" y="760" width="390" height="84" fill="#0E0E0E"/>
+<rect id="Top_line_3" data-name="Top line" x="1410" y="760" width="390" height="1" fill="#2A2A2A"/>
+<g id="Tab___Spin_3" data-name="Tab - Spin">
+<g id="LED__off_21" data-name="LED (off)">
+<circle id="Light_42" data-name="Light" cx="1476.75" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_28" data-name="Label" x="1477.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">SPIN</text>
+</g>
+<g id="Tab___Week_3" data-name="Tab - Week">
+<g id="LED__on_9" data-name="LED (on)">
+<circle id="Glow_11" data-name="Glow" cx="1562.25" cy="782" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_43" data-name="Light" cx="1562.25" cy="782" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_29" data-name="Label" x="1563.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#FFFFFF" letter-spacing="1.68" text-anchor="middle" font-weight="600">WEEK</text>
+</g>
+<g id="Tab___Meals_3" data-name="Tab - Meals">
+<g id="LED__off_22" data-name="LED (off)">
+<circle id="Light_44" data-name="Light" cx="1647.75" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_30" data-name="Label" x="1648.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">MEALS</text>
+</g>
+<g id="Tab___Sides_3" data-name="Tab - Sides">
+<g id="LED__off_23" data-name="LED (off)">
+<circle id="Light_45" data-name="Light" cx="1733.25" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_31" data-name="Label" x="1734.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">SIDES</text>
+</g>
+</g>
+</g>
+<g id="Screen_5_Meals" data-name="Screen 5 Meals" transform="translate(0 110)">
+<rect id="Panel_4" data-name="Panel" x="1860" y="0" width="390" height="844" fill="#1F4EB4"/>
+<g id="Rack_strips_5" data-name="Rack strips">
+<rect id="Left_strip_5" data-name="Left strip" x="1860" y="0" width="10" height="844" fill="#0E0E0E"/>
+<rect id="Right_strip_5" data-name="Right strip" x="2240" y="0" width="10" height="844" fill="#0E0E0E"/>
+</g>
+<g id="Top_bar_4" data-name="Top bar">
+<text id="Page_title_2" data-name="Page title" x="1884" y="60.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="30" fill="#FFFFFF" letter-spacing="4.8">MY MEALS</text>
+<g id="Add_button" data-name="Add button">
+<rect id="Fill_6" data-name="Fill" x="2178" y="26" width="48" height="48" rx="6" fill="#EFE6D0"/>
+<path id="Icon_2" data-name="Icon" d="M12 5v14M5 12h14" fill="none" stroke="#1A1A1A" stroke-width="2.2" transform="translate(2191 39) scale(0.92)" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="Search_box" data-name="Search box">
+<rect id="Field" data-name="Field" x="1884.5" y="90.5" width="341" height="47" rx="6" fill="#133070" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.5"/>
+<path id="Magnifier" data-name="Magnifier" d="M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0M20 20l-4-4" fill="none" stroke="#D7DFF2" stroke-width="2" transform="translate(1898 105) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="Placeholder" data-name="Placeholder" x="1926" y="118.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">Search meals, or find a new recipe</text>
+</g>
+<g id="Sort_box" data-name="Sort box">
+<path id="Outline_18" data-name="Outline" d="M1949.26 160.5 H2219.5 A6 6 0 0 1 2225.5 166.5 V219.5 A6 6 0 0 1 2219.5 225.5 H1890.5 A6 6 0 0 1 1884.5 219.5 V166.5 A6 6 0 0 1 1890.5 160.5 H1898.5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Label_35" data-name="Label" x="1906.5" y="164.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">SORT</text>
+<g id="Sort___A_Z" data-name="Sort - A–Z">
+<g id="LED__on_10" data-name="LED (on)">
+<circle id="Glow_12" data-name="Glow" cx="1945" cy="179" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_46" data-name="Light" cx="1945" cy="179" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_32" data-name="Label" x="1945.55" y="201" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="11" fill="#FFFFFF" letter-spacing="1.1" text-anchor="middle">A–Z</text>
+</g>
+<g id="Sort___Cuisine" data-name="Sort - Cuisine">
+<g id="LED__off_24" data-name="LED (off)">
+<circle id="Light_47" data-name="Light" cx="2055" cy="179" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_33" data-name="Label" x="2055.55" y="201" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="11" fill="#FFFFFF" letter-spacing="1.1" text-anchor="middle">CUISINE</text>
+</g>
+<g id="Sort___Newest" data-name="Sort - Newest">
+<g id="LED__off_25" data-name="LED (off)">
+<circle id="Light_48" data-name="Light" cx="2165" cy="179" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_34" data-name="Label" x="2165.55" y="201" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="11" fill="#FFFFFF" letter-spacing="1.1" text-anchor="middle">NEWEST</text>
+</g>
+</g>
+<g id="List_box" data-name="List box">
+<path id="Outline_19" data-name="Outline" d="M1976.77 248.5 H2219.5 A6 6 0 0 1 2225.5 254.5 V643.5 A6 6 0 0 1 2219.5 649.5 H1890.5 A6 6 0 0 1 1884.5 643.5 V254.5 A6 6 0 0 1 1890.5 248.5 H1898.5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Label_36" data-name="Label" x="1906.5" y="252.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">7 MEALS</text>
+<g id="Beef_Chili" data-name="Beef Chili">
+<text id="Name_22" data-name="Name" x="1898" y="280" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Beef Chili</text>
+<text id="Details" data-name="Details" x="1898" y="300.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">beef · american · 1 hr</text>
+<g id="Planned_tag" data-name="Planned tag">
+<g id="LED__on_11" data-name="LED (on)">
+<circle id="Glow_13" data-name="Glow" cx="2173.67" cy="285" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_49" data-name="Light" cx="2173.67" cy="285" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Day" data-name="Day" x="2185.67" y="289" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#FFFFFF" letter-spacing="1.54" font-weight="600">SUN</text>
+</g>
+</g>
+<g id="Burgers_3" data-name="Burgers">
+<rect id="Divider_15" data-name="Divider" x="1885" y="313" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_23" data-name="Name" x="1898" y="336" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Burgers</text>
+<text id="Details_2" data-name="Details" x="1898" y="356.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">beef · american · 30 min</text>
+</g>
+<g id="Fish_Tacos" data-name="Fish Tacos">
+<rect id="Divider_16" data-name="Divider" x="1885" y="369" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_24" data-name="Name" x="1898" y="392" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Fish Tacos</text>
+<text id="Details_3" data-name="Details" x="1898" y="412.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">seafood · mexican · 30 min</text>
+<g id="Planned_tag_2" data-name="Planned tag">
+<g id="LED__on_12" data-name="LED (on)">
+<circle id="Glow_14" data-name="Glow" cx="2174.67" cy="397" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_50" data-name="Light" cx="2174.67" cy="397" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Day_2" data-name="Day" x="2186.67" y="401" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#FFFFFF" letter-spacing="1.54" font-weight="600">THU</text>
+</g>
+</g>
+<g id="Lemon_Pasta" data-name="Lemon Pasta">
+<rect id="Divider_17" data-name="Divider" x="1885" y="425" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_25" data-name="Name" x="1898" y="448" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Lemon Pasta</text>
+<text id="Details_4" data-name="Details" x="1898" y="468.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">vegetarian · italian · 25 min</text>
+<g id="Planned_tag_3" data-name="Planned tag">
+<g id="LED__on_13" data-name="LED (on)">
+<circle id="Glow_15" data-name="Glow" cx="2175.92" cy="453" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_51" data-name="Light" cx="2175.92" cy="453" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Day_3" data-name="Day" x="2187.92" y="457" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#FFFFFF" letter-spacing="1.54" font-weight="600">TUE</text>
+</g>
+</g>
+<g id="Pad_Thai" data-name="Pad Thai">
+<rect id="Divider_18" data-name="Divider" x="1885" y="481" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_26" data-name="Name" x="1898" y="504" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Pad Thai</text>
+<text id="Details_5" data-name="Details" x="1898" y="524.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">chicken · thai · 30 min</text>
+</g>
+<g id="Sheet_Pan_Chicken" data-name="Sheet-Pan Chicken">
+<rect id="Divider_19" data-name="Divider" x="1885" y="537" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_27" data-name="Name" x="1898" y="560" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Sheet-Pan Chicken</text>
+<text id="Details_6" data-name="Details" x="1898" y="580.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">chicken · american · 40 min</text>
+<g id="Planned_tag_4" data-name="Planned tag">
+<g id="LED__on_14" data-name="LED (on)">
+<circle id="Glow_16" data-name="Glow" cx="2176.19" cy="565" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_52" data-name="Light" cx="2176.19" cy="565" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Day_4" data-name="Day" x="2188.19" y="569" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#FFFFFF" letter-spacing="1.54" font-weight="600">SAT</text>
+</g>
+</g>
+<g id="Veg_Curry" data-name="Veg Curry">
+<rect id="Divider_20" data-name="Divider" x="1885" y="593" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_28" data-name="Name" x="1898" y="616" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Veg Curry</text>
+<text id="Details_7" data-name="Details" x="1898" y="636.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">vegetarian · indian · 45 min</text>
+</g>
+</g>
+<g id="Bottom_buttons" data-name="Bottom buttons">
+<g id="Find_Online_button" data-name="Find Online button">
+<rect id="Outline_20" data-name="Outline" x="1884.5" y="665.5" width="165" height="45" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<path id="Icon_3" data-name="Icon" d="M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0M3.5 12h17M12 3.5c3 3.5 3 13.5 0 17M12 3.5c-3 3.5-3 13.5 0 17" fill="none" stroke="#FFFFFF" stroke-width="1.8" transform="translate(1908.12 679) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="Label_37" data-name="Label" x="1934.12" y="692.3" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.2">FIND ONLINE</text>
+</g>
+<g id="Import_Link_button" data-name="Import Link button">
+<rect id="Outline_21" data-name="Outline" x="2060.5" y="665.5" width="165" height="45" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<path id="Icon_4" data-name="Icon" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="#FFFFFF" stroke-width="1.8" transform="translate(2084.12 679) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="Label_38" data-name="Label" x="2110.12" y="692.3" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.2">IMPORT LINK</text>
+</g>
+</g>
+<g id="Tab_bar_4" data-name="Tab bar">
+<rect id="Bar_4" data-name="Bar" x="1860" y="760" width="390" height="84" fill="#0E0E0E"/>
+<rect id="Top_line_4" data-name="Top line" x="1860" y="760" width="390" height="1" fill="#2A2A2A"/>
+<g id="Tab___Spin_4" data-name="Tab - Spin">
+<g id="LED__off_26" data-name="LED (off)">
+<circle id="Light_53" data-name="Light" cx="1926.75" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_39" data-name="Label" x="1927.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">SPIN</text>
+</g>
+<g id="Tab___Week_4" data-name="Tab - Week">
+<g id="LED__off_27" data-name="LED (off)">
+<circle id="Light_54" data-name="Light" cx="2012.25" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_40" data-name="Label" x="2013.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">WEEK</text>
+</g>
+<g id="Tab___Meals_4" data-name="Tab - Meals">
+<g id="LED__on_15" data-name="LED (on)">
+<circle id="Glow_17" data-name="Glow" cx="2097.75" cy="782" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_55" data-name="Light" cx="2097.75" cy="782" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_41" data-name="Label" x="2098.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#FFFFFF" letter-spacing="1.68" text-anchor="middle" font-weight="600">MEALS</text>
+</g>
+<g id="Tab___Sides_4" data-name="Tab - Sides">
+<g id="LED__off_28" data-name="LED (off)">
+<circle id="Light_56" data-name="Light" cx="2183.25" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_42" data-name="Label" x="2184.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">SIDES</text>
+</g>
+</g>
+</g>
+<g id="Screen_6_Sides" data-name="Screen 6 Sides" transform="translate(0 110)">
+<rect id="Panel_5" data-name="Panel" x="2310" y="0" width="390" height="844" fill="#1F4EB4"/>
+<g id="Rack_strips_6" data-name="Rack strips">
+<rect id="Left_strip_6" data-name="Left strip" x="2310" y="0" width="10" height="844" fill="#0E0E0E"/>
+<rect id="Right_strip_6" data-name="Right strip" x="2690" y="0" width="10" height="844" fill="#0E0E0E"/>
+</g>
+<g id="Top_bar_5" data-name="Top bar">
+<text id="Page_title_3" data-name="Page title" x="2334" y="60.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="30" fill="#FFFFFF" letter-spacing="4.8">SIDES</text>
+<g id="Add_button_2" data-name="Add button">
+<rect id="Fill_7" data-name="Fill" x="2628" y="26" width="48" height="48" rx="6" fill="#EFE6D0"/>
+<path id="Icon_5" data-name="Icon" d="M12 5v14M5 12h14" fill="none" stroke="#1A1A1A" stroke-width="2.2" transform="translate(2641 39) scale(0.92)" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="Search_box_2" data-name="Search box">
+<rect id="Field_2" data-name="Field" x="2334.5" y="90.5" width="341" height="47" rx="6" fill="#133070" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.5"/>
+<path id="Magnifier_2" data-name="Magnifier" d="M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0M20 20l-4-4" fill="none" stroke="#D7DFF2" stroke-width="2" transform="translate(2348 105) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="Placeholder_2" data-name="Placeholder" x="2376" y="118.5" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">Search sides, or find a new one</text>
+</g>
+<g id="Sort_box_2" data-name="Sort box">
+<path id="Outline_22" data-name="Outline" d="M2399.26 160.5 H2669.5 A6 6 0 0 1 2675.5 166.5 V219.5 A6 6 0 0 1 2669.5 225.5 H2340.5 A6 6 0 0 1 2334.5 219.5 V166.5 A6 6 0 0 1 2340.5 160.5 H2348.5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Label_47" data-name="Label" x="2356.5" y="164.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">SORT</text>
+<g id="Sort___A_Z_2" data-name="Sort - A–Z">
+<g id="LED__on_16" data-name="LED (on)">
+<circle id="Glow_18" data-name="Glow" cx="2381.25" cy="179" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_57" data-name="Light" cx="2381.25" cy="179" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_43" data-name="Label" x="2381.8" y="201" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="11" fill="#FFFFFF" letter-spacing="1.1" text-anchor="middle">A–Z</text>
+</g>
+<g id="Sort___Cuisine_2" data-name="Sort - Cuisine">
+<g id="LED__off_29" data-name="LED (off)">
+<circle id="Light_58" data-name="Light" cx="2463.75" cy="179" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_44" data-name="Label" x="2464.3" y="201" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="11" fill="#FFFFFF" letter-spacing="1.1" text-anchor="middle">CUISINE</text>
+</g>
+<g id="Sort___Type" data-name="Sort - Type">
+<g id="LED__off_30" data-name="LED (off)">
+<circle id="Light_59" data-name="Light" cx="2546.25" cy="179" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_45" data-name="Label" x="2546.8" y="201" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="11" fill="#FFFFFF" letter-spacing="1.1" text-anchor="middle">TYPE</text>
+</g>
+<g id="Sort___Mine" data-name="Sort - Mine">
+<g id="LED__off_31" data-name="LED (off)">
+<circle id="Light_60" data-name="Light" cx="2628.75" cy="179" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_46" data-name="Label" x="2629.3" y="201" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="11" fill="#FFFFFF" letter-spacing="1.1" text-anchor="middle">MINE</text>
+</g>
+</g>
+<g id="List_box_2" data-name="List box">
+<path id="Outline_23" data-name="Outline" d="M2426.77 248.5 H2669.5 A6 6 0 0 1 2675.5 254.5 V643.5 A6 6 0 0 1 2669.5 649.5 H2340.5 A6 6 0 0 1 2334.5 643.5 V254.5 A6 6 0 0 1 2340.5 248.5 H2348.5" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<text id="Label_48" data-name="Label" x="2356.5" y="252.8" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.92">7 SIDES</text>
+<g id="Coleslaw" data-name="Coleslaw">
+<text id="Name_29" data-name="Name" x="2348" y="280" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Coleslaw</text>
+<text id="Details_8" data-name="Details" x="2348" y="300.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">salad · american</text>
+</g>
+<g id="Cornbread" data-name="Cornbread">
+<rect id="Divider_21" data-name="Divider" x="2335" y="313" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_30" data-name="Name" x="2348" y="336" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Cornbread</text>
+<text id="Details_9" data-name="Details" x="2348" y="356.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">bread · american</text>
+<g id="Planned_tag_5" data-name="Planned tag">
+<g id="LED__on_17" data-name="LED (on)">
+<circle id="Glow_19" data-name="Glow" cx="2623.67" cy="341" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_61" data-name="Light" cx="2623.67" cy="341" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Day_5" data-name="Day" x="2635.67" y="345" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#FFFFFF" letter-spacing="1.54" font-weight="600">SUN</text>
+</g>
+</g>
+<g id="Garlic_Bread" data-name="Garlic Bread">
+<rect id="Divider_22" data-name="Divider" x="2335" y="369" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_31" data-name="Name" x="2348" y="392" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Garlic Bread</text>
+<text id="Details_10" data-name="Details" x="2348" y="412.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">bread · italian</text>
+</g>
+<g id="Green_Salad" data-name="Green Salad">
+<rect id="Divider_23" data-name="Divider" x="2335" y="425" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_32" data-name="Name" x="2348" y="448" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Green Salad</text>
+<text id="Details_11" data-name="Details" x="2348" y="468.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">salad · goes with anything</text>
+<g id="Planned_tag_6" data-name="Planned tag">
+<g id="LED__on_18" data-name="LED (on)">
+<circle id="Glow_20" data-name="Glow" cx="2625.92" cy="453" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_62" data-name="Light" cx="2625.92" cy="453" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Day_6" data-name="Day" x="2637.92" y="457" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#FFFFFF" letter-spacing="1.54" font-weight="600">TUE</text>
+</g>
+</g>
+<g id="Mashed_Potatoes" data-name="Mashed Potatoes">
+<rect id="Divider_24" data-name="Divider" x="2335" y="481" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_33" data-name="Name" x="2348" y="504" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Mashed Potatoes</text>
+<text id="Details_12" data-name="Details" x="2348" y="524.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">starch · american</text>
+</g>
+<g id="Rice_Pilaf" data-name="Rice Pilaf">
+<rect id="Divider_25" data-name="Divider" x="2335" y="537" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_34" data-name="Name" x="2348" y="560" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Rice Pilaf</text>
+<text id="Details_13" data-name="Details" x="2348" y="580.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">starch · mediterranean</text>
+</g>
+<g id="Roasted_Broccoli" data-name="Roasted Broccoli">
+<rect id="Divider_26" data-name="Divider" x="2335" y="593" width="340" height="1" fill="#FFFFFF" opacity="0.26"/>
+<text id="Name_35" data-name="Name" x="2348" y="616" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="16" fill="#FFFFFF">Roasted Broccoli</text>
+<text id="Details_14" data-name="Details" x="2348" y="636.4" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="13" fill="#D7DFF2">veggie · goes with anything</text>
+<g id="Planned_tag_7" data-name="Planned tag">
+<g id="LED__on_19" data-name="LED (on)">
+<circle id="Glow_21" data-name="Glow" cx="2626.19" cy="621" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_63" data-name="Light" cx="2626.19" cy="621" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Day_7" data-name="Day" x="2638.19" y="625" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#FFFFFF" letter-spacing="1.54" font-weight="600">SAT</text>
+</g>
+</g>
+</g>
+<g id="Bottom_buttons_2" data-name="Bottom buttons">
+<g id="Find_Online_button_2" data-name="Find Online button">
+<rect id="Outline_24" data-name="Outline" x="2334.5" y="665.5" width="165" height="45" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<path id="Icon_6" data-name="Icon" d="M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0M3.5 12h17M12 3.5c3 3.5 3 13.5 0 17M12 3.5c-3 3.5-3 13.5 0 17" fill="none" stroke="#FFFFFF" stroke-width="1.8" transform="translate(2358.12 679) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="Label_49" data-name="Label" x="2384.12" y="692.3" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.2">FIND ONLINE</text>
+</g>
+<g id="Import_Link_button_2" data-name="Import Link button">
+<rect id="Outline_25" data-name="Outline" x="2510.5" y="665.5" width="165" height="45" rx="6" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.72"/>
+<path id="Icon_7" data-name="Icon" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="#FFFFFF" stroke-width="1.8" transform="translate(2534.12 679) scale(0.75)" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="Label_50" data-name="Label" x="2560.12" y="692.3" font-family="'Andale Mono', 'AndaleMono', monospace" font-size="12" fill="#FFFFFF" letter-spacing="1.2">IMPORT LINK</text>
+</g>
+</g>
+<g id="Tab_bar_5" data-name="Tab bar">
+<rect id="Bar_5" data-name="Bar" x="2310" y="760" width="390" height="84" fill="#0E0E0E"/>
+<rect id="Top_line_5" data-name="Top line" x="2310" y="760" width="390" height="1" fill="#2A2A2A"/>
+<g id="Tab___Spin_5" data-name="Tab - Spin">
+<g id="LED__off_32" data-name="LED (off)">
+<circle id="Light_64" data-name="Light" cx="2376.75" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_51" data-name="Label" x="2377.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">SPIN</text>
+</g>
+<g id="Tab___Week_5" data-name="Tab - Week">
+<g id="LED__off_33" data-name="LED (off)">
+<circle id="Light_65" data-name="Light" cx="2462.25" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_52" data-name="Label" x="2463.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">WEEK</text>
+</g>
+<g id="Tab___Meals_5" data-name="Tab - Meals">
+<g id="LED__off_34" data-name="LED (off)">
+<circle id="Light_66" data-name="Light" cx="2547.75" cy="782" r="3.5" fill="#471712" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_53" data-name="Label" x="2548.59" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#B8B8B8" letter-spacing="1.68" text-anchor="middle" font-weight="500">MEALS</text>
+</g>
+<g id="Tab___Sides_5" data-name="Tab - Sides">
+<g id="LED__on_20" data-name="LED (on)">
+<circle id="Glow_22" data-name="Glow" cx="2633.25" cy="782" r="10" fill="url(#ledGlow)"/>
+<circle id="Light_67" data-name="Light" cx="2633.25" cy="782" r="3.5" fill="#FF5242" stroke="#2A0A0A" stroke-width="1"/>
+</g>
+<text id="Label_54" data-name="Label" x="2634.09" y="807" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#FFFFFF" letter-spacing="1.68" text-anchor="middle" font-weight="600">SIDES</text>
+</g>
+</g>
+</g>
+</svg>
