@@ -40,9 +40,10 @@ body {
   -webkit-user-select: none;
   user-select: none;
 }
-/* Rack ears down both edges */
+/* Rack ears down both edges. They start below the iPhone status bar (clock, battery),
+   because iOS blurs and fades whatever sits under it. */
 body::before, body::after {
-  content: ""; position: fixed; top: 0; bottom: 0; width: var(--ear);
+  content: ""; position: fixed; top: env(safe-area-inset-top); bottom: 0; width: var(--ear);
   background: var(--black); z-index: 30; pointer-events: none;
 }
 body::before { left: 0; }
