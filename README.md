@@ -1,14 +1,14 @@
 # Dinner Spinner
 
-An iPhone-friendly PWA: swipe the wheel to pick where to eat, and plan meals to cook at home.
+An iPhone-friendly PWA: tap the knob to pick where to eat, and plan meals to cook at home.
 Plain HTML/CSS/JS with no build step and no accounts. Data is saved on the phone (localStorage), and can be shared with a household (below).
 
 ## Features
-- **Look**: a vintage rack-unit style: flat blue panel, white lettering, ruled boxes, red LEDs for what's active, a black knob in the middle of the wheel. One theme (no light/dark switch). Fonts are the phone's own (Helvetica), so nothing loads from the internet.
-- **Spin tab**: flick the wheel with your finger (or tap the Spin knob in the middle). The TONIGHT box under the wheel shows the last result; tap it to see the choices again.
-  The sliders button at the top opens **Customize wheel**: your cuisines (switch one off to skip it) and My places for Eat Out, and the protein/cuisine filters for Cook at Home. "Eat Out" spins cuisines (Pizza, Tacos, …);
+- **Look**: a vintage rack-unit style: flat blue panel, white lettering, ruled boxes, red LEDs for what's active, a black knob in a ring of red lights. One theme (no light/dark switch). The app name uses Ciudad Nueva CAPS (bundled in `fonts/`); everything else is Andale Mono on a Mac and the phone's own monospace font on iPhone. Nothing loads from the internet.
+- **Spin tab**: tap the knob to spin. The Result box under it shows the last result; tap it to see the choices again. The result stays until you switch modes or delete that choice.
+  The sliders button at the top opens **Customize wheel**: your cuisines (switch one off to skip it) and My places for Go out, and the protein/cuisine filters for Cook. "Go out" spins cuisines (Pizza, Tacos, …);
   uncheck one to skip it for now. Under Customize wheel → My places, save your own places and tag each with one or more
-  cuisines; when the wheel lands, the popup lists your places for that cuisine (tap one to open it in Maps). "Cook at Home" spins your saved meals and can plan the winner for tonight.
+  cuisines; when the wheel lands, the popup lists your places for that cuisine (tap one to open it in Maps). "Cook" spins your saved meals and can plan the winner for tonight.
   Filter chips in Customize wheel narrow it to one protein (Beef, Chicken, Pork, Turkey, Lamb, Seafood, Vegetarian)
   and/or one cuisine. The protein is guessed from the meal's name, then its ingredients (broth and stock don't count),
   or set in Edit → Main protein. Filters reset each time the app opens.
@@ -24,11 +24,11 @@ Plain HTML/CSS/JS with no build step and no accounts. Data is saved on the phone
   - *Shopping list*: combines the ingredients (mains and sides) for the next 7 days, with check-offs and a Share button.
     A check-off clears itself once no planned meal needs that item, so last week's ticks don't carry over.
     (In a household, only right after a sync, so a meal the other phone just planned can't lose its ticks.)
-  - *Find a recipe*: searches (all, or one picked with the Site filter) Smitten Kitchen, RecipeTin Eats, Bon Appétit, NYT Cooking and King Arthur
+  - *Find a recipe*: searches (all, or one picked with the Site filter) Smitten Kitchen, RecipeTin Eats, Bon Appétit and King Arthur
     Baking inside the app. Filters (remembered between searches): Vegetarian / Vegan, Slow cooker /
     Instant Pot / Air fryer / Sheet pan / One pot / Grill, and ≤ 30 min / ≤ 1 hour. Filters are plain
     rules that read each recipe's ingredients, steps and tags (no AI). Tap a result to preview it, + to add it.
-    Milk Street and Serious Eats can't be searched (see below), so the sheet links to their own search.
+    Milk Street, NYT Cooking and Serious Eats can't be searched (see below), so the sheet links to their own search.
   - *Import from link*: paste a recipe link and the app pulls in the name, ingredients,
     steps, time, servings and photo. Tap any meal to open a cooking view; the screen stays on while it's open
     (needs iOS 18.4 or later in a Home Screen app).
@@ -58,9 +58,9 @@ It only returns a page's schema.org recipe data (the standard format recipe site
 only answers requests from the app's own address (`ALLOWED_ORIGINS` in `relay/worker.js`).
 
 It also searches the favorite sites (`SITES` in `relay/worker.js`): WordPress blogs through their
-built-in search feed, Bon Appétit and NYT through their search pages, King Arthur through its sitemap.
-Not searchable: Milk Street (results load by JavaScript, no sitemap) and Serious Eats (blocks
-Cloudflare). If a site redesigns and its results stop showing, its entry in `SITES` needs updating.
+built-in search feed, Bon Appétit through its search page, King Arthur through its sitemap.
+Not searchable: Milk Street (results load by JavaScript, no sitemap), Serious Eats and NYT Cooking (both block
+Cloudflare from reading recipes; NYT since December 2026, its `SITES` entry is unused by the app now). If a site redesigns and its results stop showing, its entry in `SITES` needs updating.
 
     cd relay && npm install     # first time only
     npx wrangler dev            # run locally on :8787 (the app uses it when opened on localhost)

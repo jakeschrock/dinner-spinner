@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 48; // keep in step with CACHE in sw.js
+const APP_VERSION = 49; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -25,6 +25,24 @@ function nextDays(n = 7) {
   return out;
 }
 
+// Open dialogs, topmost last. A modal dialog covers and blocks everything outside it, so the
+// toast moves into the topmost one; otherwise its message is hidden and Undo can't be tapped.
+const openDialogs = [];
+function placeToast() {
+  const t = $('#toast');
+  const host = openDialogs[openDialogs.length - 1] || document.body;
+  if (t.parentNode !== host) host.appendChild(t);
+}
+const dialogWatch = new MutationObserver((changes) => {
+  for (const { target } of changes) {
+    const i = openDialogs.indexOf(target);
+    if (i >= 0) openDialogs.splice(i, 1);
+    if (target.open) openDialogs.push(target);
+  }
+  placeToast();
+});
+$$('dialog').forEach((d) => dialogWatch.observe(d, { attributes: true, attributeFilter: ['open'] }));
+
 let toastTimer;
 // Optional action button, e.g. toast('Deleted', 'Undo', restoreFn).
 function toast(msg, actionLabel, onAction) {
@@ -37,6 +55,7 @@ function toast(msg, actionLabel, onAction) {
     b.addEventListener('click', () => { t.hidden = true; onAction(); });
     t.appendChild(b);
   }
+  placeToast();
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, actionLabel ? 5000 : 2000);
@@ -192,7 +211,7 @@ let lastIndex = -1;   // last light passed, for the tick sound
 
 /* --- Wheel filters (Cook at Home): main protein and cuisine. Plain rules, no AI. --- */
 const PROTEINS = {
-  beef: { label: 'Beef', re: /\b(beef|steaks?|brisket|short ribs?|sirloin|rib[- ]?eye|flank|chuck|ground round|veal|burgers?|cheeseburgers?|meatloaf|bulgogi|barbacoa|birria|pot roast|carne asada|cheesesteak|bolognese|sloppy joes?)\b/i },
+  beef: { label: 'Beef', re: /\b(beef|steaks?|brisket|short ribs?|sirloin|rib[- ]?eye|flank|chuck|ground round|veal|burgers?|cheeseburgers?|meatloaf|bulgogi|barbacoa|birria|pot roast|carne asada|cheesesteaks?|bolognese|sloppy joes?)\b/i },
   chicken: { label: 'Chicken', re: /\b(chicken|hens?|poultry)\b/i },
   pork: { label: 'Pork', re: /\b(pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|carnitas|al pastor|spare ?ribs?|baby back)\b/i },
   turkey: { label: 'Turkey', re: /\bturkey\b/i },
@@ -203,11 +222,18 @@ const PROTEINS = {
 // Broth, stock and the like flavor a dish but aren't its protein ("beef stew" with chicken stock).
 const NOT_PROTEIN = /\b(chicken|beef|pork|turkey|fish|vegetable|veggie)\s+(broth|stock|bouillon|base|fat|drippings)\b|\b(fish|oyster)\s+sauce\b|\bbacon fat\b/gi;
 
+// Dishes that are meat unless something says otherwise ("Meatloaf" vs "Lentil Meatloaf").
+const MEAT_DISH = /\b(burgers?|cheeseburgers?|meatloaf|bulgogi|barbacoa|birria|pot roast|carne asada|cheesesteaks?|bolognese|sloppy joes?|carnitas|al pastor|spare ?ribs?)\b/i;
+const PLANT_MAIN = /\b(vegetarian|vegan|veggies?|meatless|plant[- ]based|impossible|beyond|lentils?|chickpeas?|falafel|tofu|tempeh|seitan|jackfruit|portobellos?|(black|white|kidney|pinto|cannellini)[- ]beans?)\b/i;
+const PLANT_NAME = /\b(vegetables?|beans?|mushrooms?|eggplant|cauliflower|quinoa|beets?|walnuts?|zucchini|sweet potato(es)?)\b/i;
+const isMeatDish = (meal) => MEAT_DISH.test(meal.name || '') && !PLANT_NAME.test(meal.name)
+  && !PLANT_MAIN.test(`${meal.name}\n${meal.ingredients || ''}`);
+
 function guessProteins(meal) {
   const clean = (s) => (s || '').replace(VEG_SWAPS, ' ').replace(NOT_PROTEIN, ' ');
   const name = clean(meal.name);
   const ing = clean(meal.ingredients);
-  if (passesDiet('vegetarian', `${name}\n${ing}`)) return ['veg'];
+  if (!isMeatDish(meal) && passesDiet('vegetarian', `${name}\n${ing}`)) return ['veg'];
   const keys = Object.keys(PROTEINS).filter((k) => k !== 'veg');
   // The name says what the dish is about; the ingredients only count if it doesn't.
   const inName = keys.filter((k) => PROTEINS[k].re.test(name));
@@ -301,6 +327,24 @@ function drawWheel() {
   ring.innerHTML = html;
 }
 
+// After meals or restaurants change (here or from the other phone): keep the last result and its
+// light if that choice still exists, or clear them if it was deleted.
+function refreshWheel() {
+  if (spinning) return; // finishSpin calls this when the knob stops
+  if (lastResult) {
+    const now = (state.wheelMode === 'home' ? mains() : state.restaurants).find((x) => x.id === lastResult.id);
+    if (!now) {
+      setReadout(null);
+      landed = false;
+    } else {
+      if (now.name !== lastResult.name) setReadout({ id: now.id, name: now.name }, '');
+      litIndex = wheelItems().findIndex((x) => x.id === now.id);
+      if (litIndex < 0) landed = false; // still yours, just not on the wheel right now
+    }
+  }
+  drawWheel();
+}
+
 function setKnob(deg, seconds, easing) {
   const rotor = $('#knobRotor');
   rotor.style.transition = seconds ? `transform ${seconds}s ${easing}` : 'none';
@@ -331,7 +375,7 @@ function startSpin() {
   if (reduceMotion()) {
     litIndex = winner;
     setKnob(lightOf(winner, n) * step, 0);
-    spinTimer = setTimeout(finishSpin, 30);
+    spinTimer = setTimeout(() => finishSpin(items[winner]), 30);
     drawWheel();
     return;
   }
@@ -359,24 +403,21 @@ function startSpin() {
     if (wait >= 30 || i === steps) tickSound();
     drawWheel();
     if (i < steps) spinTimer = setTimeout(tick, wait);
-    else finishSpin();
+    else finishSpin(items[winner]);
   };
   litIndex = onLight(l)[0];
   drawWheel();
   spinTimer = setTimeout(tick, timeAt(1));
 }
 
-function finishSpin() {
-  const items = wheelItems();
+function finishSpin(winner) {
   spinning = false;
-  if (!items.length || litIndex < 0 || litIndex >= items.length) { drawWheel(); return; }
-  const winner = items[litIndex];
   landed = true;
-  drawWheel();
   $('#wheelHint').textContent = HINT;
   dingSound();
   if (navigator.vibrate) navigator.vibrate(40);
   setReadout(winner, '');
+  refreshWheel(); // the lists may have changed while it was spinning
 }
 
 $('#spinBtn').addEventListener('click', () => {
@@ -502,7 +543,7 @@ $('#resultActions').addEventListener('submit', (e) => {
 
 /* ================= Mode switch & restaurants ================= */
 let customTab = 'rest'; // Customize wheel, Eat Out: 'rest' (cuisines) or 'places' (restaurants)
-function renderMode() {
+function renderModePanels() {
   const out = state.wheelMode === 'out';
   $$('#modeSwitch button').forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === state.wheelMode));
   $('#customTabs').hidden = !out;
@@ -511,8 +552,11 @@ function renderMode() {
   $('#placePanel').hidden = !(out && customTab === 'places');
   $('#homePanel').hidden = out;
   $('#spinFilterBox').hidden = out;
+}
+// Switching between Cook and Go out starts over with no result.
+function renderMode() {
+  renderModePanels();
   setReadout(null);
-  landed = false;
   renderSpinFilters();
   landed = false;
   lastIndex = -1;
@@ -529,7 +573,7 @@ $('#customTabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-ctab]');
   if (!b) return;
   customTab = b.dataset.ctab;
-  renderMode();
+  renderModePanels();
 });
 $('#customBtn').addEventListener('click', () => {
   $('#customDialog').showModal();
@@ -571,7 +615,7 @@ $('#restForm').addEventListener('submit', (e) => {
   input.value = '';
   save();
   renderRestaurants();
-  drawWheel();
+  refreshWheel();
 });
 
 $('#restList').addEventListener('change', (e) => {
@@ -594,13 +638,13 @@ $('#restList').addEventListener('click', (e) => {
   for (const p of tagged) p.cats = p.cats.filter((c) => c !== id);
   save();
   renderRestaurants();
-  drawWheel();
+  refreshWheel();
   toast(`Removed ${gone.name}`, 'Undo', () => {
     state.restaurants.splice(i, 0, gone);
     for (const p of tagged) if (!p.cats.includes(id)) p.cats.push(id);
     save();
     renderRestaurants();
-    drawWheel();
+    refreshWheel();
   });
 });
 
@@ -1096,14 +1140,14 @@ function deleteMeal(id) {
   }
   save();
   renderMeals();
-  drawWheel();
+  refreshWheel();
   toast(`Deleted “${meal.name}”`, 'Undo', () => {
     state.meals.splice(Math.min(idx, state.meals.length), 0, meal);
     for (const [k, v] of planned) if (!state.plan[k]) state.plan[k] = v;
     for (const [k, refs] of Object.entries(oldSides)) if (state.plan[k]) state.sides[k] = refs;
     save();
     renderMeals();
-    drawWheel();
+    refreshWheel();
   });
 }
 
@@ -1221,6 +1265,7 @@ function startRename(row) {
     const name = input.value.trim();
     if (keep && name && name !== item.name) renameItem(id, name);
     else { input.remove(); row.classList.remove('renaming'); }
+    if (refreshLater) refreshViews();
   };
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); finish(true); }
@@ -1231,14 +1276,17 @@ function startRename(row) {
 
 function renameItem(id, name) {
   if (id.startsWith('s:')) { saveStarterSide(id, { name }); return; } // starters become your own copy
-  mealById(id).name = name;
+  const m = mealById(id);
+  if (!m) { renderMeals(); return; } // deleted on the other phone meanwhile
+  m.name = name;
   save();
   renderMeals();
-  drawWheel();
+  refreshWheel();
   const pick = $('#pickDialog');
   if (pick.open) openPicker(pick.dataset.key, pick.dataset.screen);
 }
 
+let mealEdited = false; // something was changed in the open meal editor
 // `draft` pre-fills a new (unsaved) meal, e.g. from an imported recipe.
 function openMealEditor(id, draft = null) {
   const m = id ? mealById(id) : draft;
@@ -1251,6 +1299,7 @@ function openMealEditor(id, draft = null) {
     : draft && draft.name ? 'Check & save recipe' : side ? 'New side' : 'New meal';
   for (const f of MEAL_FIELDS) form.elements[f].value = (m && m[f]) || '';
   updateAutoCuisine();
+  mealEdited = !id && !!(m && m.name); // an imported recipe isn't saved yet either
   $('#mealDelete').hidden = !id;
   $('#mealDialog').showModal();
   $('#mealDialog').scrollTop = 0;
@@ -1266,6 +1315,7 @@ function updateAutoCuisine() {
   $('#proteinField').hidden = f.kind.value === 'side'; // sides aren't on the wheel
 }
 $('#mealForm').addEventListener('input', (e) => {
+  mealEdited = true;
   if (['name', 'ingredients', 'kind'].includes(e.target.name)) updateAutoCuisine();
 });
 
@@ -1282,7 +1332,7 @@ $('#mealForm').addEventListener('submit', (e) => {
   else if (form.dataset.from) {
     $('#mealDialog').close();
     saveStarterSide(form.dataset.from, data);
-    drawWheel();
+    refreshWheel();
     return;
   } else {
     id = uid();
@@ -1292,7 +1342,7 @@ $('#mealForm').addEventListener('submit', (e) => {
   save();
   $('#mealDialog').close();
   renderMeals();
-  drawWheel();
+  refreshWheel();
   const pick = $('#pickDialog');
   if (pick.open) openPicker(pick.dataset.key, pick.dataset.screen);
 });
@@ -1364,7 +1414,6 @@ const RELAY_URL = location.hostname === 'localhost'
 
 /* --- Search favorite recipe sites (through the relay) --- */
 const SEARCH_SITES = [
-  { id: 'nytcooking', name: 'NYT Cooking' },
   { id: 'smittenkitchen', name: 'Smitten Kitchen' },
   { id: 'recipetineats', name: 'RecipeTin Eats' },
   { id: 'bonappetit', name: 'Bon Appétit' },
@@ -1391,7 +1440,7 @@ const FILTERS = {
 };
 const FILTER_GROUPS = [['site', 'Site'], ['diet', 'Diet'], ['method', 'Method']];
 
-const MEAT_RE = /\b(chicken|beef|pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|mortadella|lamb|veal|venison|turkey|duck|goose|rabbit|steaks?|brisket|short ribs?|spare ?ribs?|baby back|meatballs?|ground meat|lard|gelatine?|bone broth|anchov(y|ies)|fish|salmon|tuna|cod|halibut|trout|sardines?|mackerel|tilapia|snapper|haddock|swordfish|mahi|sea bass|branzino|shrimps?|prawns?|crab|lobsters?|scallops?|clams?|mussels?|oysters?|squid|calamari|octopus|caviar|roe|bonito|dashi|worcestershire)\b/i;
+const MEAT_RE = /\b(chicken|beef|pork|bacon|hams?|prosciutto|pancetta|guanciale|sausages?|chorizo|salami|pepperoni|mortadella|lamb|veal|venison|turkey|duck|goose|rabbit|steaks?|brisket|short ribs?|spare ?ribs?|baby back|meatballs?|ground meat|lard|sirloin|rib[- ]?eye|flank|chuck|ground round|poultry|(cornish|game) hens?|mutton|gelatine?|bone broth|anchov(y|ies)|fish|salmon|tuna|cod|halibut|trout|sardines?|mackerel|tilapia|snapper|haddock|swordfish|mahi|sea bass|branzino|shrimps?|prawns?|crab|lobsters?|scallops?|clams?|mussels?|oysters?|squid|calamari|octopus|caviar|roe|bonito|dashi|worcestershire)\b/i;
 // Meat-free versions of meaty words, removed before checking. A choice such as
 // "vegetable or chicken broth" counts as meat-free, whichever way round it's written.
 const VEG_SWAPS = /\b(vegetarian|vegan|plant[- ]based|meatless|veggie|imitation|vegetable|mushroom|cauliflower|tofu|beyond|impossible)\s+(\w+\s+)?(sausages?|bacon|chicken|burgers?|steaks?|meatballs?|broth|stock|fish sauce|worcestershire)\b|\b(chicken|beef|turkey|fish)\s+(or|and\/or|\/)\s*(vegetable|veggie|mushroom)\s+(broth|stock)\b/gi;
@@ -1507,6 +1556,7 @@ async function runSearch() {
   $('#findResults').innerHTML = '';
   const mq = encodeURIComponent(q || query);
   $('#findMilk').href = `https://www.177milkstreet.com/search?q=${mq}`;
+  $('#findNyt').href = `https://cooking.nytimes.com/search?q=${mq}`;
   $('#findSerious').href = `https://www.seriouseats.com/search?q=${mq}`;
   if (!query) { findStatus('Type what you’re in the mood for, like “chicken thighs” or “soup”.'); return; }
   if (!navigator.onLine) { findStatus('You’re offline. Try again when you have a connection.'); return; }
@@ -1572,7 +1622,7 @@ function addFoundRecipe(i) {
   state.meals.push(meal);
   save();
   renderMeals();
-  drawWheel();
+  refreshWheel();
   const li = $(`#findResults li[data-i="${i}"]`);
   if (li) li.outerHTML = resultHtml(item, i);
   toast(`Added ${meal.name}`);
@@ -1583,6 +1633,8 @@ const sideQuery = (q) => (!q || /\bsides?\b/i.test(q) ? q || 'side dish' : `${q}
 
 function openFind(q, opts = {}) {
   findSides = !!opts.sides;
+  // Forget a saved Site filter for a site that's no longer searchable.
+  if (!SEARCH_SITES.some((x) => x.id === state.findFilters.site)) state.findFilters.site = '';
   if (findSides) q = sideQuery(q);
   $('#findInput2').value = q;
   $('#findDialog').showModal();
@@ -1896,8 +1948,15 @@ $('#shopShare').addEventListener('click', async () => {
 
 /* ================= Dialog niceties ================= */
 $$('dialog').forEach((dlg) => {
-  // Tap the dimmed backdrop to close.
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  // Tap the dimmed backdrop to close. The sheet's own margins also report the dialog as the
+  // target, so check that the tap really landed outside it.
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (inside || (dlg.id === 'mealDialog' && mealEdited)) return; // typed something: use Save or Cancel
+    dlg.close();
+  });
 });
 document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-close]');
@@ -1990,9 +2049,15 @@ function unflattenInto(flat) {
 // The shopping list is fine: it's redrawn after a sync.
 const syncBusy = () => spinning || $$('dialog[open]').some((d) => d.id !== 'shopDialog' && d.id !== 'houseDialog');
 
+// Redrawing a list would wipe out a name being typed in it, so that waits for the rename to end.
+let refreshLater = false;
 function refreshViews() {
+  refreshLater = !!$('.rename-input');
+  if (refreshLater) return;
   renderRestaurants();
-  renderMode();
+  renderModePanels();
+  renderSpinFilters();
+  refreshWheel();
   const tab = $('.tabbar button[aria-selected="true"]')?.dataset.tab;
   if (tab && tab !== 'spin') renderMeals();
   if ($('#shopDialog').open) renderShop();
@@ -2034,14 +2099,13 @@ async function syncNow() {
     if (data.items) {
       // Keep anything changed on this phone while the request was out; it goes up next time.
       const during = flatDiff(sent, flatten(state));
-      const before = JSON.stringify(sent);
       const next = applyDiff(data.items, during);
       sync.base = data.items;
       sync.rev = data.rev;
       unflattenInto(next);
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
       if (Object.keys(during).length) syncAgain = true;
-      if (JSON.stringify(flatten(state)) !== before) refreshViews();
+      if (Object.keys(flatDiff(sent, flatten(state))).length) refreshViews();
     }
     saveSync();
   } catch (err) {
@@ -2064,6 +2128,23 @@ setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, SY
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
 window.addEventListener('online', () => syncNow());
 $$('dialog').forEach((d) => d.addEventListener('close', () => scheduleSync(300)));
+
+/* --- A new day while the app is open --- */
+let shownDay = dayKey(new Date());
+function checkNewDay() {
+  const today = dayKey(new Date());
+  if (today === shownDay || $('.rename-input')) return; // mid-rename: caught on the next check
+  shownDay = today;
+  prunePlan();
+  save();
+  renderMeals();
+  if ($('#shopDialog').open) renderShop();
+  const pick = $('#pickDialog');
+  if (pick.open && pick.dataset.key < today) pick.close(); // that day is over
+  if ($('#resultDialog').open && $('#resultActions [data-day]')) showResultDays();
+}
+setInterval(checkNewDay, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkNewDay(); });
 
 /* --- Household sheet --- */
 const prettyCode = (c) => c.replace(/(.{4})(?=.)/g, '$1-');
