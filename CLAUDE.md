@@ -21,3 +21,10 @@ Only needed on a Mac where you'll run or deploy the relay. The app itself needs 
 - It's a snapshot. When Jake sends a newer backup, put it in `private/` and restore it.
 - `private/` is in `.gitignore` because the GitHub repo is public. Never commit it. It still syncs between the Macs through Synology Drive.
 - Don't turn on household sharing in the test copy.
+
+## Color page (for playing with colors)
+
+- When Jake asks to play with the colors again, start the `dinner-spinner` test server if it isn't running and open `http://localhost:8931/tools/color-picker/` in the browser panel at iPhone size.
+- It runs the real app with its colors swapped: panel, lines and text, lights. It never changes the app's own files, and it remembers his last mix in that browser.
+- On 2026-12-23 he tried it and kept the original colors: panel `#1F4EB4`, lines and text `#FFFFFF`, lights `#FF5242`.
+- It reads `styles.css` and swaps the whites and reds by matching their exact values, so check the page still works after changing colors there.

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dinner Spinner: colors</title>
+<!-- The real app in a frame, with its colors swapped. Nothing here changes the app's own files. -->
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: #0E0E0E; color: #fff; }
+  body {
+    display: flex; flex-direction: column; align-items: center; height: 100dvh; overflow: hidden;
+    font: 13px/1.3 ui-monospace, Menlo, monospace; -webkit-user-select: none; user-select: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .panel { width: 100%; max-width: 430px; padding: calc(env(safe-area-inset-top) + 6px) 12px 4px; }
+  .parts { display: flex; gap: 6px; }
+  .parts button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #444; border-radius: 6px; }
+  .parts button[aria-pressed="true"] { border-color: #fff; background: #2A2A2A; }
+  .parts i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .6); }
+  .pick { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+  #wheel {
+    position: relative; flex: none; width: 150px; height: 150px; border-radius: 50%; touch-action: none; cursor: crosshair;
+    background: radial-gradient(circle closest-side, #fff, transparent),
+      conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  }
+  #thumb {
+    position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; pointer-events: none;
+    border: 3px solid #fff; box-shadow: 0 0 0 1px #000, 0 1px 4px rgba(0, 0, 0, .6);
+  }
+  .side { flex: 1; min-width: 0; }
+  .side label { display: block; }
+  #bright {
+    -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; touch-action: none; cursor: pointer;
+  }
+  #bright::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; border: 1px solid #666; background: linear-gradient(90deg, #000, var(--full)); }
+  #bright::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -6px; border-radius: 50%; background: #fff; border: 1px solid #000; }
+  #presets { display: grid; grid-template-columns: repeat(4, 1fr); }
+  #presets button { display: grid; place-items: center; min-height: 40px; }
+  #presets span { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .5); }
+  #note { margin: 4px 0 0; min-height: 17px; text-align: center; }
+  #note.warn { color: #FFC46B; }
+  .foot { display: flex; justify-content: space-between; width: 100%; max-width: 430px; padding: 0 12px; }
+  .foot button { padding: 0 6px; text-decoration: underline; }
+  iframe { flex: 1; min-height: 0; width: 100%; max-width: 430px; border: 0; background: #0E0E0E; opacity: 0; }
+  iframe.ready { opacity: 1; }
+  /* Room for both: controls beside a phone-sized app */
+  @media (min-width: 780px) {
+    body { display: grid; grid-template: "pick app" auto "foot app" 1fr / 380px 390px; gap: 0 10px; justify-content: center; }
+    .panel { grid-area: pick; } .foot { grid-area: foot; align-self: start; }
+    iframe { grid-area: app; height: min(100dvh, 844px); }
+    #hide { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="panel" id="controls">
+    <div class="parts" id="parts"></div>
+    <div class="pick">
+      <div id="wheel" role="application" tabindex="0" aria-label="Color wheel. Drag, or use the arrow keys."><div id="thumb"></div></div>
+      <div class="side">
+        <label for="bright">Brightness</label>
+        <input id="bright" type="range" min="0" max="100">
+        <div id="presets"></div>
+      </div>
+    </div>
+    <p id="note" role="status"></p>
+  </div>
+  <div class="foot">
+    <button type="button" id="hide">Hide controls</button>
+    <button type="button" id="reset">Start over</button>
+    <button type="button" id="copy">Copy my colors</button>
+  </div>
+  <iframe id="app" src="../../" title="Dinner Spinner"></iframe>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const SAVE_KEY = 'dinnerSpinner.colorPicker';
+const NOW = { panel: '#1F4EB4', ink: '#FFFFFF', led: '#FF5242' }; // the app's colors today
+const PARTS = [
+  { id: 'panel', name: 'Panel', presets: [['Blue (now)', '#1F4EB4'], ['Teal', '#0F6670'], ['Forest green', '#20653F'], ['Burnt orange', '#A2430E'], ['Burgundy', '#842238'], ['Purple', '#5C3A9C'], ['Charcoal', '#41464E'], ['Cream', '#E9DFC7']] },
+  { id: 'ink', name: 'Lines & text', presets: [['White (now)', '#FFFFFF'], ['Cream', '#EFE6D0'], ['Butter', '#FFE08A'], ['Peach', '#FFC9A8'], ['Mint', '#BFF0D4'], ['Ice blue', '#C4E3FF'], ['Silver', '#C9CDD3'], ['Black', '#1A1A1A']] },
+  { id: 'led', name: 'Lights', presets: [['Red (now)', '#FF5242'], ['Amber', '#FFB000'], ['Yellow', '#FFE93B'], ['Green', '#3DF07A'], ['Aqua', '#35E6F0'], ['Blue', '#5AA2FF'], ['Pink', '#FF6AC8'], ['White', '#FFFFFF']] },
+];
+
+/* ---------- Color math ---------- */
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hex = (c) => '#' + c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('').toUpperCase();
+const mix = (a, b, t) => { const y = rgb(b); return hex(rgb(a).map((x, i) => x * (1 - t) + y[i] * t)); };
+function toHsv(h) {
+  const [r, g, b] = rgb(h).map((x) => x / 255);
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  let hue = 0;
+  if (d) hue = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (hue * 60 + 360) % 360, s: max ? d / max : 0, v: max };
+}
+function toHex({ h, s, v }) {
+  const f = (n) => { const k = (n + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); };
+  return hex([f(5), f(3), f(1)]);
+}
+const lum = (h) => rgb(h).map((x) => x / 255).map((x) => (x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4))
+  .reduce((t, x, i) => t + x * [.2126, .7152, .0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+const gap = (a, b) => { const y = rgb(b); return Math.hypot(...rgb(a).map((x, i) => x - y[i])); };
+
+/* ---------- What's picked (kept as hue/saturation/brightness, so black or white doesn't lose the hue) ---------- */
+let part = 'panel';
+let picks = {};
+const setAll = (c) => { for (const p of PARTS) picks[p.id] = toHsv(c[p.id]); };
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* start fresh */ }
+const isHex = (h) => /^#[0-9A-F]{6}$/i.test(h);
+setAll(saved && PARTS.every((p) => isHex(saved[p.id])) ? saved : NOW);
+const colors = () => Object.fromEntries(PARTS.map((p) => [p.id, toHex(picks[p.id])]));
+
+/* ---------- The app's stylesheet, with its fixed whites and reds turned into settings ---------- */
+const sheet = fetch('../../styles.css', { cache: 'no-cache' }).then((r) => r.text()).then((css) => css
+  .replace(/url\("fonts\//g, `url("${new URL('../../fonts/', location.href)}`)
+  .replace(/url\("data:[^"]*stroke='%23fff'[^"]*"\)/g, 'var(--search-icon)')
+  .split('\n').map((l) => (/inset [\d-]|border-bottom-color/.test(l) ? l : l // leave the knob's own shine alone
+    .replace(/rgba\(255, 255, 255, (\.\d+)\)/g, (_, a) => `color-mix(in srgb, var(--ink) ${a * 100}%, transparent)`)
+    .replace(/#fff(fff)?\b|#EFE6D0/gi, 'var(--ink)')))
+  .join('\n')
+  .replace(/rgba\(255, 82, 66, \.85\)/g, 'color-mix(in srgb, var(--led-on) 85%, transparent)')
+  .replace(/#2A0A0A/g, 'var(--led-rim)').replace(/#B9C2D8/g, 'var(--knob-ring)')
+  .replace(/#FFB4A8/g, 'var(--danger)').replace(/#8FE3B0/g, 'var(--added)')
+  + `
+  /* Words on black parts stay readable even with dark lines */
+  .tabbar, .toast, .knob, .brand-knob, .readout-btn, .swipe-del { --ink: var(--ink-on-black); }`);
+const icon = fetch('../../styles.css').then((r) => r.text()).then((css) => (css.match(/url\("data:[^"]*stroke='%23fff'[^"]*"\)/) || ['none'])[0]);
+
+let iconCss = 'none';
+function paintApp() {
+  const doc = $('#app').contentDocument;
+  if (!doc || !doc.getElementById('pickerCss')) return;
+  const { panel, ink, led } = colors();
+  const lightPanel = lum(panel) > .3, darkInk = lum(ink) < .2;
+  const set = {
+    '--bg': panel,
+    '--bg-2': mix(panel, '#000000', .115),
+    '--inset': darkInk ? mix(panel, '#FFFFFF', .45) : mix(panel, '#000000', .34),
+    '--ink': ink,
+    '--ink-on-black': contrast(ink, '#0E0E0E') < 4.5 ? '#FFFFFF' : ink,
+    '--accent-dark': mix(ink, '#000000', .11),
+    '--cream-ink': contrast(ink, '#1A1A1A') >= contrast(ink, '#FFFFFF') ? '#1A1A1A' : '#FFFFFF',
+    '--knob-ring': ink === NOW.ink ? '#B9C2D8' : mix(ink, '#000000', .2),
+    '--led-on': led,
+    '--led-off': led === NOW.led ? '#5B1717' : mix(led, '#000000', .68),
+    '--led-rim': mix(led, '#000000', .85),
+    '--danger': lightPanel ? '#9C1F14' : '#FFB4A8',
+    '--added': lightPanel ? '#125C32' : '#8FE3B0',
+    '--search-icon': iconCss.replace(/%23fff/g, '%23' + ink.slice(1)),
+  };
+  for (const [k, v] of Object.entries(set)) doc.documentElement.style.setProperty(k, v);
+}
+async function dressApp() {
+  const [css, i] = await Promise.all([sheet, icon]);
+  iconCss = i;
+  const doc = $('#app').contentDocument;
+  if (!doc.getElementById('pickerCss')) {
+    const s = doc.createElement('style');
+    s.id = 'pickerCss';
+    s.textContent = css;
+    doc.querySelector('link[rel="stylesheet"]').replaceWith(s);
+  }
+  paintApp();
+  $('#app').classList.add('ready');
+}
+
+/* ---------- Controls ---------- */
+$('#parts').innerHTML = PARTS.map((p) => `<button type="button" data-part="${p.id}"><i></i>${p.name}</button>`).join('');
+
+function note(c) {
+  const el = $('#note');
+  const low = contrast(c.ink, c.panel) < 4.5;
+  const lost = Math.min(gap(c.led, c.panel), gap(c.led, mix(c.led, '#000000', .68))) < 90;
+  el.className = low || lost ? 'warn' : '';
+  const match = PARTS.find((p) => p.id === part).presets.find((x) => x[1] === c[part]);
+  el.textContent = low ? 'Text is hard to read on this panel' : lost ? 'Lights are hard to see on this panel'
+    : `${match ? match[0] + ' ' : ''}${c[part]}`;
+}
+function paint() {
+  const c = colors(), now = picks[part];
+  document.querySelectorAll('#parts button').forEach((b) => {
+    b.setAttribute('aria-pressed', b.dataset.part === part);
+    b.querySelector('i').style.background = c[b.dataset.part];
+  });
+  const a = now.h * Math.PI / 180;
+  $('#thumb').style.left = `${50 + 50 * now.s * Math.sin(a)}%`;
+  $('#thumb').style.top = `${50 - 50 * now.s * Math.cos(a)}%`;
+  $('#thumb').style.background = c[part];
+  $('#bright').value = Math.round(now.v * 100);
+  $('#bright').style.setProperty('--full', toHex({ ...now, v: 1 }));
+  note(c);
+  paintApp();
+  localStorage.setItem(SAVE_KEY, JSON.stringify(c));
+}
+function choosePart(id) {
+  part = id;
+  $('#presets').innerHTML = PARTS.find((p) => p.id === id).presets.map(([n, h]) =>
+    `<button type="button" data-hex="${h}" aria-label="${n}" title="${n}"><span style="background:${h}"></span></button>`).join('');
+  paint();
+}
+
+$('#parts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choosePart(b.dataset.part); });
+$('#presets').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) { picks[part] = toHsv(b.dataset.hex); paint(); }
+});
+$('#bright').addEventListener('input', (e) => { picks[part].v = e.target.value / 100; paint(); });
+
+function fromPointer(e) {
+  const r = $('#wheel').getBoundingClientRect();
+  const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+  picks[part].h = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
+  picks[part].s = Math.min(1, Math.hypot(x, y) / (r.width / 2));
+  paint();
+}
+let dragging = false;
+$('#wheel').addEventListener('pointerdown', (e) => { dragging = true; $('#wheel').setPointerCapture(e.pointerId); fromPointer(e); });
+$('#wheel').addEventListener('pointermove', (e) => { if (dragging) fromPointer(e); });
+for (const t of ['pointerup', 'pointercancel']) $('#wheel').addEventListener(t, () => { dragging = false; });
+$('#wheel').addEventListener('keydown', (e) => {
+  const p = picks[part];
+  if (e.key === 'ArrowRight') p.h = (p.h + 3) % 360;
+  else if (e.key === 'ArrowLeft') p.h = (p.h + 357) % 360;
+  else if (e.key === 'ArrowUp') p.s = Math.min(1, p.s + .03);
+  else if (e.key === 'ArrowDown') p.s = Math.max(0, p.s - .03);
+  else return;
+  e.preventDefault();
+  paint();
+});
+
+$('#hide').addEventListener('click', () => {
+  const c = $('#controls');
+  c.hidden = !c.hidden;
+  $('#hide').textContent = c.hidden ? 'Show controls' : 'Hide controls';
+});
+$('#reset').addEventListener('click', () => { setAll(NOW); paint(); });
+$('#copy').addEventListener('click', async () => {
+  const c = colors();
+  const text = `Panel ${c.panel}, lines and text ${c.ink}, lights ${c.led}`;
+  try { await navigator.clipboard.writeText(text); $('#copy').textContent = 'Copied'; }
+  catch (err) { $('#note').textContent = text; }
+  setTimeout(() => { $('#copy').textContent = 'Copy my colors'; }, 1500);
+});
+
+choosePart('panel');
+$('#app').addEventListener('load', dressApp); // also after the app reloads itself
+if ($('#app').contentDocument && $('#app').contentDocument.readyState === 'complete' && $('#app').contentDocument.querySelector('.topbar')) dressApp();
+</script>
+</body>
+</html>
