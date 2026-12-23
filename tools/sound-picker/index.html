@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dinner Spinner: spin sounds</title>
+<link rel="stylesheet" href="../../styles.css">
+<style>
+  body { padding-bottom: 28px; }
+  .dial { width: min(66%, 240px); margin-top: 4px; }
+  .readout { margin-top: 10px; padding: 4px 16px; }
+  .readout-row { display: flex; align-items: center; gap: 14px; height: 44px; }
+  .sounds { list-style: none; margin: 24px 0 0; padding: 12px 0 0; }
+  .sounds button {
+    width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+    border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 9px 14px; min-height: 56px;
+  }
+  .sounds li:first-child button { border-top: 0; }
+  .sounds button:active { transform: none; background: var(--accent-soft); }
+  .sounds b { display: block; font-size: 16px; }
+  .sounds small { display: block; font-size: 13px; margin-top: 2px; }
+  .ending { display: block; margin-top: 18px; font-size: 14px; font-weight: 600; }
+  .ending select { margin-top: 6px; font-weight: 400; }
+</style>
+</head>
+<body data-tab="spin">
+  <header class="topbar"><h1 id="topTitle">Spin sounds</h1></header>
+  <main>
+    <div class="dial">
+      <div id="ring" class="dial-ring" aria-hidden="true"></div>
+      <button id="knob" class="knob" aria-label="Spin"><span id="rotor" class="knob-rotor"></span><span class="knob-label">Spin</span></button>
+    </div>
+    <div class="readout"><div class="readout-row"><span class="led" id="resultLed"></span><span class="readout-name" id="result">Tap a sound</span></div></div>
+    <ul id="sounds" class="sounds group" data-legend="Tap to hear"></ul>
+    <label class="ending">Ending
+      <select id="ending"></select>
+    </label>
+  </main>
+
+<script src="sounds.js?v=5"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+// These match app.js, so each sound plays at the app's real pace.
+const RING_R = 118 / 300, SPIN_SECONDS = 2.5, SPIN_TURNS = 3, LIGHTS = 12;
+const DINNERS = ['Taco night', 'Stir fry', 'Meatballs', 'Pizza', 'Chili', 'Fried rice', 'Burgers', 'Salmon', 'Curry', 'Pot roast', 'Ramen', 'Enchiladas'];
+
+let ctx = null, spinOut = null, stopStart = null, timer = 0;
+let picked = SOUNDS[0], light = -1, turns = 0;
+
+$('#ring').innerHTML = DINNERS.map((_, i) => {
+  const a = (i / LIGHTS) * Math.PI * 2;
+  return `<div class="dial-spot" style="left:${50 + RING_R * 100 * Math.sin(a)}%;top:${50 - RING_R * 100 * Math.cos(a)}%"><span class="led"></span></div>`;
+}).join('');
+const leds = [...document.querySelectorAll('#ring .led')];
+
+$('#sounds').innerHTML = SOUNDS.map((s, i) => `<li><button type="button" data-i="${i}" aria-pressed="false">
+  <span class="led"></span><span><b>${i + 1}. ${s.name}${s.now ? ' (now)' : ''}</b><small>${s.about}</small></span></button></li>`).join('');
+$('#ending').innerHTML = '<option value="">Goes with the sound</option>'
+  + SOUNDS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+
+function showPicked() {
+  document.querySelectorAll('#sounds button').forEach((b) => {
+    const on = SOUNDS[b.dataset.i] === picked;
+    b.setAttribute('aria-pressed', on);
+    b.querySelector('.led').classList.toggle('on', on);
+  });
+}
+
+function spin() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  clearTimeout(timer);
+  // Fade out whatever was still playing.
+  if (stopStart) { stopStart(ctx.currentTime); stopStart = null; }
+  if (spinOut) spinOut.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+  const out = spinOut = ctx.createGain();
+  out.connect(ctx.destination);
+
+  const sound = picked;
+  const ending = SOUNDS.find((s) => s.id === $('#ending').value) || sound;
+  const goal = Math.floor(Math.random() * LIGHTS);
+  let l = Math.max(0, light);
+  const steps = SPIN_TURNS * LIGHTS + (((goal - l) % LIGHTS) + LIGHTS) % LIGHTS;
+  const timeAt = (i) => SPIN_SECONDS * 1000 * (1 - Math.pow(1 - i / steps, 0.85));
+  let i = 0;
+  $('#resultLed').classList.remove('on');
+  if (sound.start) stopStart = sound.start(ctx, out, ctx.currentTime, SPIN_SECONDS);
+  const step = () => {
+    i += 1; l += 1;
+    if (l >= LIGHTS) { l = 0; turns += 1; }
+    light = l;
+    leds.forEach((x, k) => x.classList.toggle('on', k === l));
+    const wait = i < steps ? timeAt(i + 1) - timeAt(i) : 0;
+    const move = wait || timeAt(steps) - timeAt(steps - 1);
+    $('#rotor').style.transition = `transform ${Math.max(0.05, move / 1000)}s linear`;
+    $('#rotor').style.transform = `rotate(${turns * 360 + l * 30}deg)`;
+    $('#result').textContent = DINNERS[l];
+    if (wait >= 30 || i === steps) sound.tick(ctx, out, ctx.currentTime, i / steps, i);
+    if (i < steps) { timer = setTimeout(step, wait); return; }
+    if (stopStart) { stopStart(ctx.currentTime); stopStart = null; }
+    ending.land(ctx, out, ctx.currentTime);
+    $('#resultLed').classList.add('on');
+  };
+  timer = setTimeout(step, timeAt(1));
+}
+
+$('#sounds').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  picked = SOUNDS[b.dataset.i];
+  showPicked();
+  spin();
+});
+$('#knob').addEventListener('click', spin);
+$('#ending').addEventListener('change', spin);
+showPicked();
+</script>
+</body>
+</html>

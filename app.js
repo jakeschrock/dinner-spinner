@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 51; // keep in step with CACHE in sw.js
+const APP_VERSION = 52; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -158,34 +158,31 @@ function unlockAudio() {
   }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
-function tickSound() {
-  if (!state.sound || !audioCtx) return;
+// One soft note that fades in and out: `a` seconds in, `d` seconds out.
+function softNote(freq, volume, a, d) {
   const t = audioCtx.currentTime;
   const o = audioCtx.createOscillator();
   const g = audioCtx.createGain();
-  o.type = 'triangle';
-  o.frequency.value = 1400;
-  g.gain.setValueAtTime(0.08, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(volume, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
   o.connect(g).connect(audioCtx.destination);
   o.start(t);
-  o.stop(t + 0.04);
+  o.stop(t + a + d + 0.02);
 }
-function dingSound() {
+const CHIME = 523.25;    // C5, the one note the whole spin uses
+const SPIN_CHIMES = 7;   // most times it repeats while the knob turns, however many choices there are
+// Called on every light (i of steps); plays on every second, third, ... one, so the notes are evenly spaced.
+function spinSound(i, steps) {
   if (!state.sound || !audioCtx) return;
-  const t = audioCtx.currentTime;
-  [880, 1320].forEach((f, i) => {
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = 'sine';
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t + i * 0.09);
-    g.gain.exponentialRampToValueAtTime(0.15, t + i * 0.09 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.5);
-    o.connect(g).connect(audioCtx.destination);
-    o.start(t + i * 0.09);
-    o.stop(t + i * 0.09 + 0.55);
-  });
+  if (i / steps > 0.92) return; // leave room for the landing chime
+  if ((i - 1) % Math.ceil(steps / SPIN_CHIMES) === 0) softNote(CHIME, 0.035, 0.015, 0.45);
+}
+function landSound() {
+  if (!state.sound || !audioCtx) return;
+  softNote(CHIME, 0.07, 0.02, 1.3);
+  softNote(CHIME * 1.5, 0.02, 0.03, 0.9); // a faint fifth above, for warmth
 }
 const SPEAKER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
 function renderSoundBtn() {
@@ -420,7 +417,7 @@ function startSpin() {
     const move = wait || timeAt(steps) - timeAt(steps - 1); // the last move takes as long as the one before
     setKnob(turns * 360 + l * step, Math.max(0.05, move / 1000), 'linear');
     setTonightName(items[litIndex].name);
-    if (wait >= 30 || i === steps) tickSound();
+    spinSound(i, steps);
     drawWheel();
     if (i < steps) spinTimer = setTimeout(tick, wait);
     else finishSpin(items[winner]);
@@ -435,7 +432,7 @@ function finishSpin(winner) {
   spinning = false;
   landed = true;
   $('#wheelHint').textContent = HINT;
-  dingSound();
+  landSound();
   if (navigator.vibrate) navigator.vibrate(40);
   setReadout(winner, '');
   refreshWheel(); // the lists may have changed while it was spinning
