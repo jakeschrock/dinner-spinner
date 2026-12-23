@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 50; // keep in step with CACHE in sw.js
+const APP_VERSION = 51; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -201,7 +201,8 @@ $('#soundBtn').addEventListener('click', () => {
 
 /* ================= Wheel ================= */
 // A knob in a ring of red lights. Up to RING_MAX choices get one light each, with the name under it.
-// With more choices the ring has RING_MAX unnamed lights and the knob steps through every choice
+// With more choices the ring has RING_MAX unnamed lights that don't belong to any choice: every spin
+// shuffles all the choices and stops on a random light. The knob steps through the shuffled choices
 // like a radio tuner, showing each name in the Result box as it passes.
 const RING_MAX = 12;
 const RING_R = 118 / 300;    // light distance from the center, as a share of the ring's width
@@ -211,6 +212,7 @@ const HINT = 'Tap the knob to spin';
 let spinning = false;
 let landed = false;   // stopped on a winner, so its light stays lit
 let litIndex = -1;    // the choice whose light is on while spinning or after landing
+let litLight = -1;    // with unnamed lights: which light is on (it isn't tied to a choice)
 let knobDeg = 0;      // the knob's pointer angle, clockwise from the top
 let spinTimer = 0;
 let lastIndex = -1;   // last light passed, for the tick sound
@@ -305,7 +307,16 @@ function wheelItems() {
 }
 
 const ringSize = (n) => (n > RING_MAX ? RING_MAX : n);
-const lightOf = (i, n) => (n > RING_MAX ? Math.floor((i * RING_MAX) / n) : i);
+const lightNow = (n) => (n > RING_MAX ? litLight : litIndex); // the light that's on, out of n choices
+const randomBelow = (n) => Math.floor(Math.random() * n);
+function shuffled(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randomBelow(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 const shortName = (s) => (s.length > 10 ? s.slice(0, 9) + '…' : s);
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -321,7 +332,7 @@ function drawWheel() {
   }
   const m = ringSize(n);
   const named = n <= RING_MAX; // a short list prints each name around the knob
-  const on = spinning || landed ? lightOf(litIndex, n) : -1;
+  const on = spinning || landed ? lightNow(n) : -1;
   let html = '';
   for (let i = 0; i < m; i++) {
     const a = (i / m) * TAU;
@@ -370,8 +381,9 @@ function startSpin() {
   const items = wheelItems();
   const n = items.length;
   if (!n || spinning) return;
-  const winner = Math.floor(Math.random() * n);
+  const winner = randomBelow(n);
   const m = ringSize(n);
+  const goal = n > RING_MAX ? randomBelow(m) : winner; // the light to stop on
   const step = 360 / m;
   spinning = true;
   landed = false;
@@ -380,19 +392,20 @@ function startSpin() {
   $('#wheelHint').textContent = 'Spinning…';
   if (reduceMotion()) {
     litIndex = winner;
-    setKnob(lightOf(winner, n) * step, 0);
+    litLight = goal;
+    setKnob(goal * step, 0);
     spinTimer = setTimeout(() => finishSpin(items[winner]), 30);
     drawWheel();
     return;
   }
   // Step light by light, fast then slowing, and stop on the winner's light. The knob always makes
   // SPIN_TURNS full turns plus the way to the winner in about SPIN_SECONDS, so Cook and Go out turn
-  // at the same speed however many choices they have. Each light shows one name: with more choices
-  // than lights, a random one of the choices on that light (the winner on the last one).
-  const onLight = (l) => items.map((_, j) => j).filter((j) => lightOf(j, n) === l);
-  const pick = (l) => { const js = onLight(l); return js[Math.floor(Math.random() * js.length)]; };
-  const goal = lightOf(winner, n);
-  let l = litIndex >= 0 && litIndex < n ? lightOf(litIndex, n) : 0;
+  // at the same speed however many choices they have. Named lights show their own name. Unnamed
+  // ones show the next choice from a fresh shuffle of all of them, and the winner on the last one.
+  const deck = shuffled(items.map((_, j) => j).filter((j) => j !== winner));
+  const pick = (l, i) => (n > RING_MAX ? deck[i % deck.length] : l);
+  const from = lightNow(n);
+  let l = from >= 0 && from < m ? from : 0;
   const steps = SPIN_TURNS * m + (((goal - l) % m) + m) % m;
   const timeAt = (i) => SPIN_SECONDS * 1000 * (1 - Math.pow(1 - i / steps, 0.85));
   let turns = Math.floor(knobDeg / 360);
@@ -401,7 +414,8 @@ function startSpin() {
     i += 1;
     l += 1;
     if (l >= m) { l = 0; turns += 1; }
-    litIndex = i === steps ? winner : pick(l);
+    litLight = l;
+    litIndex = i === steps ? winner : pick(l, i);
     const wait = i < steps ? timeAt(i + 1) - timeAt(i) : 0;
     const move = wait || timeAt(steps) - timeAt(steps - 1); // the last move takes as long as the one before
     setKnob(turns * 360 + l * step, Math.max(0.05, move / 1000), 'linear');
@@ -411,7 +425,8 @@ function startSpin() {
     if (i < steps) spinTimer = setTimeout(tick, wait);
     else finishSpin(items[winner]);
   };
-  litIndex = onLight(l)[0];
+  litLight = l;
+  litIndex = pick(l, 0);
   drawWheel();
   spinTimer = setTimeout(tick, timeAt(1));
 }

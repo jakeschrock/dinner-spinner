@@ -5,7 +5,7 @@ Plain HTML/CSS/JS with no build step and no accounts. Data is saved on the phone
 
 ## Features
 - **Look**: a vintage rack-unit style: flat blue panel, white lettering, ruled boxes, red LEDs for what's active, a black knob in a ring of red lights. One theme (no light/dark switch). The app name uses Ciudad Nueva CAPS (bundled in `fonts/`); everything else is Andale Mono on a Mac and the phone's own monospace font on iPhone. Nothing loads from the internet.
-- **Spin tab**: tap the knob to spin. The Result box under it shows the last result; tap it to see the choices again. The result stays until you switch modes or delete that choice.
+- **Spin tab**: tap the knob to spin. Every choice has the same chance. Up to 12 choices get their own named light; with more, each spin shuffles them all and the lights aren't tied to any choice. The Result box under it shows the last result; tap it to see the choices again. The result stays until you switch modes or delete that choice.
   The sliders button at the top opens **Customize wheel**: your cuisines (switch one off to skip it) and My places for Go out, and the protein/cuisine filters for Cook. "Go out" spins cuisines (Pizza, Tacos, …);
   uncheck one to skip it for now. Under Customize wheel → My places, save your own places and tag each with one or more
   cuisines; when the wheel lands, the popup lists your places for that cuisine (tap one to open it in Maps). "Cook" spins your saved meals and can plan the winner for tonight.
