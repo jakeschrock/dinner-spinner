@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 49; // keep in step with CACHE in sw.js
+const APP_VERSION = 50; // keep in step with CACHE in sw.js
 
 /* ================= Helpers ================= */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -32,6 +32,12 @@ function placeToast() {
   const t = $('#toast');
   const host = openDialogs[openDialogs.length - 1] || document.body;
   if (t.parentNode !== host) host.appendChild(t);
+  if (host === document.body || !t.showPopover) { t.removeAttribute('popover'); return; }
+  // iPhones clip anything inside a scrolling sheet to the sheet, so show it as a popover,
+  // which is drawn above everything.
+  t.setAttribute('popover', 'manual');
+  if (t.matches(':popover-open')) t.hidePopover();
+  t.showPopover();
 }
 const dialogWatch = new MutationObserver((changes) => {
   for (const { target } of changes) {

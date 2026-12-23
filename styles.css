@@ -499,7 +499,7 @@ a.btn {
   max-width: calc(100vw - 32px);
 }
 /* Over an open sheet: at the top, clear of the sheet's own buttons. */
-dialog > .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 16px); }
+dialog > .toast { margin: 0; right: auto; bottom: auto; top: calc(env(safe-area-inset-top) + 16px); }
 .toast[hidden] { display: none; }
 .toast-msg { overflow: hidden; text-overflow: ellipsis; }
 .toast-action {
